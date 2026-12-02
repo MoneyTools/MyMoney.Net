@@ -267,6 +267,16 @@ namespace Walkabout.Importers
                 i.Security = bag.Security;
                 i.UnitPrice = bag.UnitPrice;
                 i.Units = bag.Quantity;
+
+                bool missingUnitPrice = bag.UnitPrice == 0;
+
+                // Sometimes Fidelity skips providing both Quantity and UnitPrice.
+                if (i.Units == 0 && !missingUnitPrice && t.Amount != 0)
+                {
+                    // TODO: should subtract any commission or fees.
+                    i.Units = Math.Abs(t.Amount) / i.UnitPrice;
+                }
+
                 if (i.Units == 0)
                 {
                     // then could be dividends
@@ -283,10 +293,19 @@ namespace Walkabout.Importers
                 }
                 else
                 {
-                    if (t.Amount == 0)
+                    if (missingUnitPrice)
+                    {
+                        // If we didn't pay anything and received shares, then this was an add or remove operation.
+                        if (i.Units != 0 && t.Amount != 0)
+                        {
+                            i.UnitPrice = Math.Abs(t.Amount) / i.Units;
+                        }
+                        i.Type = t.Amount >= 0 ? InvestmentType.Add : InvestmentType.Remove;
+                    }
+                    else  if (t.Amount == 0)
                     {
                         i.Type = bag.Quantity > 0 ? InvestmentType.Add : InvestmentType.Buy;
-                        bag.Quantity = Math.Abs(bag.Quantity);
+                        i.Units = Math.Abs(i.Units);
                     }
                     else if (t.Amount < 0)
                     {
@@ -393,17 +412,6 @@ namespace Walkabout.Importers
                 return;
             }
 
-            // Sometimes Fidelity skips providing both Quantity and UnitPrice.
-            if (t.Quantity == 0 && t.UnitPrice != 0 && t.Amount != 0)
-            {
-                // TODO: should subtract any commission or fees.
-                t.Quantity = Math.Abs(t.Amount) / t.UnitPrice;
-            }
-            else if (t.Quantity != 0 && t.UnitPrice == 0 && t.Amount != 0)
-            {
-                t.UnitPrice = Math.Abs(t.Amount) / t.Quantity;
-            }
-
             if (!string.IsNullOrEmpty(t.Symbol))
             {
                 Security s = this.money.Securities.FindSymbol(t.Symbol.Trim(), false);
@@ -423,7 +431,7 @@ namespace Walkabout.Importers
                 }
                 t.Security = s;
             }
-            else if (t.UnitPrice != 0)
+            else if (t.UnitPrice != 0 || t.Quantity != 0)
             {
                 // Sometimes the symbol is missing.
                 Security s = this.money.Securities.FindSecurity(t.Payee.Name, true);

@@ -84,59 +84,30 @@ if not exist %WINGET_SRC% goto :nowinget
 if not EXIST %MSIXBUNDLE% goto :eof
 
 call AzurePublishClickOnce %ROOT%MoneyPackage\AppPackages downloads/MyMoney.Net/ "%LOVETTSOFTWARE_STORAGE_CONNECTION_STRING%"
-:syncwinget
-echo Syncing winget master branch
-pushd %WINGET_SRC%\manifests\l\LovettSoftware\MyMoney\Net
-gh repo sync lovettchris/winget-pkgs --branch master
-if ERRORLEVEL 1 goto :eof
-git checkout master
-if ERRORLEVEL 1 goto :eof
-git pull
-if ERRORLEVEL 1 goto :eof
-
-set OLDEST=
-for /f "usebackq" %%i in (`dir /b`) do (
-  if "!OLDEST!" == "" set OLDEST=%%i
-)
-
-if "!OLDEST!" == "" goto :prepare
-echo ======================== Replacing "!OLDEST!" version...
-
-git mv "!OLDEST!" %VERSION%
-
-:prepare
-popd
 
 echo Preparing winget package
 where wingetcreate > nul 2>&1
-if ERRORLEVEL 1 winget install wingetcreate
+if ERRORLEVEL 0 goto :upgradewinget
+winget install wingetcreate
+if ERRORLEVEL 1 goto :wingetinstallfailed
+:upgradewinget
 winget upgrade wingetcreate
 
-REM Note: This repo is checked out with --sparse:
-REM git clone --sparse --filter=blob:none git@github.com:lovettchris/winget-pkgs.git  
-REM then we added the following:
-REM git sparse-checkout set manifests/m/Microsoft/XMLNotepad manifests/l/LovettSoftware 
 
-set TARGET=%WINGET_SRC%\manifests\l\LovettSoftware\MyMoney\Net\%VERSION%
-if not exist %TARGET% mkdir %TARGET%
-copy /y %ROOT%WinGetTemplate\LovettSoftware*.yaml  %TARGET%
-wingetcreate update LovettSoftware.MyMoney.Net --version %VERSION% -o %WINGET_SRC% -u https://github.com/MoneyTools/MyMoney.Net/releases/download/%VERSION%/MoneyPackage_%VERSION%_x64.msixbundle --replace 
+echo prune oldest version...
+WingetUpdate --target %WINGET_SRC%\manifests\l\LovettSoftware\MyMoney\Net --prune
 if ERRORLEVEL 1 goto :eof
 
-pushd %TARGET%
-winget validate .
-winget install -m .
-if ERRORLEVEL 1 goto :installfailed
+echo publish new %VERSION%
+WingetUpdate --target %WINGET_SRC%\manifests\l\LovettSoftware\MyMoney\Net --publish %VERSION%
+if ERRORLEVEL 1 goto :eof
 
-git checkout -b "clovett/mymoney_%VERSION%"
-git add *
-git commit -a -m "Money.Net version %VERSION%"
-git push -u origin "clovett/mymoney_%VERSION%"
+:prepare
 
-echo =============================================================================================================
-echo Please create Pull Request for the new "clovett/mymoney_%VERSION%" branch on https://github.com/microsoft/winget-pkgs
-
-call gitweb
+REM Note: This repo is checked out with --sparse:
+REM git clone --sparse --filter=blob:none git@github.com:lovettchris/winget-pkgs.git
+REM then we added the following:
+REM git sparse-checkout set manifests/m/Microsoft/XMLNotepad manifests/l/LovettSoftware
 
 :skipwinget
 goto :eof
@@ -168,3 +139,7 @@ exit /b /1
 :ghreleaseerr
 echo Error: creating github release, do you need to re-run "gh auth login" ?
 exit /b /1
+
+:wingetinstallfailed
+echo winget install failed
+exit /b 1
