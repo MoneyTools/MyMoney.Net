@@ -91,13 +91,13 @@ namespace Walkabout.Taxes
         {
             foreach (SecuritySale sale in this.GetSales())
             {
-                if (ignoreTaxDeferred && sale.Account.IsTaxDeferred)
-                {
-                    continue;
-                }
                 if (sale.Error != null)
                 {
                     this.unknown.Add(sale);
+                }
+                else if (ignoreTaxDeferred && sale.Account.IsTaxDeferred)
+                {
+                    continue;
                 }
                 else
                 {

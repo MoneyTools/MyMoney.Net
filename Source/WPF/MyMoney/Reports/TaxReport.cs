@@ -328,9 +328,9 @@ namespace Walkabout.Reports
                 writer.WriteHeading("Errors Found");
                 foreach (SecuritySale error in errors)
                 {
-                    writer.WriteParagraph(error.Error.Message);
+                    writer.WriteParagraph(error.Error);
                 }
-            }
+            }            
 
             if ((from u in calculator.Unknown where this.InRange(u.DateSold) select u).Any())
             {

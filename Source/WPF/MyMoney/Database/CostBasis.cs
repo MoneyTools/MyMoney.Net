@@ -137,7 +137,7 @@ namespace Walkabout.Data
         /// <summary>
         /// This sale represents an error.
         /// </summary>
-        public Exception Error;
+        public String Error;
 
         /// <summary>
         /// The security that was purchased.
@@ -647,6 +647,10 @@ namespace Walkabout.Data
                     if (i.Type == InvestmentType.Add || i.Type == InvestmentType.Buy)
                     {
                         // transfer "adds" will be handled on the "remove" side below so we get the right cost basis.
+                        if (i.Units < 0)
+                        {
+                            this.sales.Add(new SecuritySale() { Error = $"Invalid negative units for {i.Type} transaction on {i.Date.ToShortDateString()} for {s.Name} ({s.Symbol})" });
+                        }
                         if (i.Transaction.Transfer == null && i.Units > 0)
                         {
                             holdings.Buy(s, i.Date, i.Units, i.OriginalCostBasis);
@@ -656,9 +660,13 @@ namespace Walkabout.Data
                             }
                         }
                     }
-                    else if ((i.Type == InvestmentType.Remove || i.Type == InvestmentType.Sell) && i.Units > 0)
+                    else if ((i.Type == InvestmentType.Remove || i.Type == InvestmentType.Sell) && i.Units != 0)
                     {
-                        if (i.Transaction.Transfer == null)
+                        if (i.Units < 0)
+                        {
+                            this.sales.Add(new SecuritySale() { Error = $"Invalid negative units for {i.Type} transaction on {i.Date.ToShortDateString()} for {s.Name} ({s.Symbol})" });
+                        }
+                        else if (i.Transaction.Transfer == null)
                         {
                             foreach (SecuritySale sale in holdings.Sell(i.Security, i.Date, i.Units, i.OriginalCostBasis))
                             {

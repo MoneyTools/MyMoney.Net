@@ -1565,7 +1565,7 @@ namespace Walkabout.Views
                     this.selector = new TransactionAccountSelector(null, account.Name);
                 }
                 isBrokerage = (account.Type == AccountType.Brokerage || account.Type == AccountType.Retirement);
-                if (account.Type == AccountType.Brokerage || account.Type == AccountType.Retirement)
+                if (account.Type == AccountType.Brokerage || account.Type == AccountType.Retirement || account.Type == AccountType.Education)
                 {
                     if (this.InvestmentAccountTabs.SelectedIndex == PortfolioTab)
                     {
@@ -5449,7 +5449,8 @@ namespace Walkabout.Views
         {
             return (i.Security != null && (filter.MatchSubstring(i.Security.Name) || filter.MatchSubstring(i.Security.Symbol))) ||
                     filter.MatchDecimal(i.Price) ||
-                    filter.MatchDecimal(i.UnitPrice);
+                    filter.MatchDecimal(i.UnitPrice) ||
+                    (i.Type != InvestmentType.None && filter.MatchString(i.Type.ToString()));
         }
     }
 
