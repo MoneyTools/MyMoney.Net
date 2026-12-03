@@ -266,7 +266,7 @@ namespace Walkabout.Importers
                 var i = t.GetOrCreateInvestment();
                 i.Security = bag.Security;
                 i.UnitPrice = bag.UnitPrice;
-                i.Units = bag.Quantity;
+                i.Units = Math.Abs(bag.Quantity); // cannot be negative!
 
                 bool missingUnitPrice = bag.UnitPrice == 0;
 
@@ -274,7 +274,7 @@ namespace Walkabout.Importers
                 if (i.Units == 0 && !missingUnitPrice && t.Amount != 0)
                 {
                     // TODO: should subtract any commission or fees.
-                    i.Units = Math.Abs(t.Amount) / i.UnitPrice;
+                    i.Units = Math.Abs(t.Amount / i.UnitPrice);
                 }
 
                 if (i.Units == 0)
@@ -305,7 +305,6 @@ namespace Walkabout.Importers
                     else  if (t.Amount == 0)
                     {
                         i.Type = bag.Quantity > 0 ? InvestmentType.Add : InvestmentType.Buy;
-                        i.Units = Math.Abs(i.Units);
                     }
                     else if (t.Amount < 0)
                     {
