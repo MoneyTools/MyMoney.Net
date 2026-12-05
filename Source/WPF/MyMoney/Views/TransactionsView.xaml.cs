@@ -1565,7 +1565,7 @@ namespace Walkabout.Views
                     this.selector = new TransactionAccountSelector(null, account.Name);
                 }
                 isBrokerage = (account.Type == AccountType.Brokerage || account.Type == AccountType.Retirement);
-                if (account.Type == AccountType.Brokerage || account.Type == AccountType.Retirement || account.Type == AccountType.Education)
+                if (account.Type == AccountType.Brokerage || account.Type == AccountType.Retirement || account.Type == AccountType.Education || account.Type == AccountType.HSA)
                 {
                     if (this.InvestmentAccountTabs.SelectedIndex == PortfolioTab)
                     {
