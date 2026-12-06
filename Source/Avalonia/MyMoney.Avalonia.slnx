@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="MyMoney.App/MyMoney.App.csproj" />
+  <Project Path="MyMoney.Core/MyMoney.Core.csproj" />
+</Solution>

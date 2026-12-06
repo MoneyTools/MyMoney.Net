@@ -1,0 +1,39 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:data="clr-namespace:Walkabout.Data;assembly=MyMoney.Core"
+        x:Class="MyMoney.App.MainWindow"
+        Title="MyMoney" Width="1200" Height="750">
+  <DockPanel>
+    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="8" Spacing="8">
+      <Button Content="Open…" Click="OnOpenClick" />
+      <TextBlock x:Name="FileText" VerticalAlignment="Center" />
+    </StackPanel>
+    <TextBlock x:Name="StatusText" DockPanel.Dock="Bottom" Margin="8,4" />
+    <Grid ColumnDefinitions="300,4,*">
+      <ListBox x:Name="AccountList" SelectionChanged="OnAccountSelected">
+        <ListBox.ItemTemplate>
+          <DataTemplate x:DataType="data:Account">
+            <Grid ColumnDefinitions="*,Auto">
+              <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+              <TextBlock Grid.Column="1" Margin="8,0,0,0" Text="{Binding Balance, StringFormat={}{0:N2}}" />
+            </Grid>
+          </DataTemplate>
+        </ListBox.ItemTemplate>
+      </ListBox>
+      <GridSplitter Grid.Column="1" ResizeDirection="Columns" />
+      <DataGrid x:Name="TransactionGrid" Grid.Column="2" x:DataType="data:Transaction"
+                IsReadOnly="True" CanUserSortColumns="True" GridLinesVisibility="Horizontal">
+        <DataGrid.Columns>
+          <DataGridTextColumn Header="Num" Binding="{Binding Number}" />
+          <DataGridTextColumn Header="Date" Binding="{Binding Date, StringFormat={}{0:d}}" />
+          <DataGridTextColumn Header="Payee" Binding="{Binding PayeeOrTransferCaption}" Width="2*" />
+          <DataGridTextColumn Header="Category" Binding="{Binding CategoryFullName}" Width="2*" />
+          <DataGridTextColumn Header="Memo" Binding="{Binding Memo}" Width="2*" />
+          <DataGridTextColumn Header="Status" Binding="{Binding StatusString}" />
+          <DataGridTextColumn Header="Amount" Binding="{Binding Amount, StringFormat={}{0:N2}}" />
+          <DataGridTextColumn Header="Balance" Binding="{Binding Balance, StringFormat={}{0:N2}}" />
+        </DataGrid.Columns>
+      </DataGrid>
+    </Grid>
+  </DockPanel>
+</Window>

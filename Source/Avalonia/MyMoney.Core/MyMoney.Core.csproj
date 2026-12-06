@@ -1,0 +1,57 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Cross-platform build of the MyMoney data model, importers and online services.
+    The sources are linked from ../../WPF/MyMoney, unchanged, so the WPF app keeps working as is.
+    Types that only exist in WPF are replaced by the portable stand-ins in Shims/.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>Walkabout</RootNamespace>
+    <AssemblyName>MyMoney.Core</AssemblyName>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <EnableDefaultEmbeddedResourceItems>false</EnableDefaultEmbeddedResourceItems>
+    <GenerateResourceUsePreserializedResources>true</GenerateResourceUsePreserializedResources>
+    <!-- Same warnings the WPF project silences, plus duplicate usings, nullable annotations and Windows-only API notices. -->
+    <NoWarn>$(NoWarn);1701;1702;1416;CS0105;CS8632;CA1416</NoWarn>
+    <WpfSource>$(MSBuildThisFileDirectory)../../WPF/MyMoney/</WpfSource>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Files that are user-interface glue (dialogs, controllers, clipboard, Windows ACLs); they stay in the WPF app for now. -->
+    <UiOnlySource Include="$(WpfSource)Database/MoneyDataObject.cs" />
+    <UiOnlySource Include="$(WpfSource)Database/SampleDatabase.cs" />
+    <UiOnlySource Include="$(WpfSource)Importers/CsvImportController.cs" />
+    <UiOnlySource Include="$(WpfSource)Importers/CsvImporter.cs" />
+    <UiOnlySource Include="$(WpfSource)Importers/Exporters.cs" />
+    <UiOnlySource Include="$(WpfSource)Importers/QifImporter.cs" />
+    <UiOnlySource Include="$(WpfSource)Importers/XmlImporter.cs" />
+    <UiOnlySource Include="$(WpfSource)Ofx/OfxDownloadController.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Utilities files the core needs that have no WPF dependency (or only ones covered by Shims/). -->
+    <PortableUtility Include="ApplicationDeployment;AxisTicker;Clipboard;CompiledPropertySetter;CsvDocument;Credential;DelayedAction;DescendingComparer;EventHandlerCollection;FileHash;FileHelpers;FilteredObservableCollection;Hashset;IStatusService;KNearestNeighbor;Logger;MathHelpers;PerfTimer;ProcessHelper;QuickFilterParser;Settings;SimpleGraph;Sounds;StringHelpers;TempFileCollection;UndoManager;UsHolidays;XmlCsvReader;XmlHelpers" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="$(WpfSource)Database/*.cs;$(WpfSource)Ofx/*.cs;$(WpfSource)Importers/*.cs;$(WpfSource)StockQuotes/*.cs;$(WpfSource)Taxes/*.cs"
+             Exclude="@(UiOnlySource)"
+             Link="Linked/%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="@(PortableUtility->'$(WpfSource)Utilities/%(Identity).cs')" Link="Linked/Utilities/%(Filename)%(Extension)" />
+    <Compile Include="$(WpfSource)Properties/Resources.Designer.cs" Link="Linked/Properties/Resources.Designer.cs" />
+    <EmbeddedResource Include="$(WpfSource)Properties/Resources.resx" Link="Linked/Properties/Resources.resx" LogicalName="Walkabout.Properties.Resources.resources" />
+    <Compile Include="$(WpfSource)Views/IView.cs;$(WpfSource)Views/ViewState.cs" Link="Linked/Views/%(Filename)%(Extension)" />
+    <Compile Include="Shims/*.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Data.SqlClient" Version="7.0.2" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.11" />
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
+    <PackageReference Include="SQLitePCLRaw.bundle_e_sqlite3" Version="3.0.5" />
+    <PackageReference Include="System.Data.SQLite" Version="2.0.4" />
+    <PackageReference Include="System.Resources.Extensions" Version="10.0.0" />
+    <!-- Same pin as the WPF project: the version pulled in transitively has known vulnerabilities. -->
+    <PackageReference Include="System.Security.Cryptography.Pkcs" Version="11.0.0" />
+  </ItemGroup>
+</Project>
