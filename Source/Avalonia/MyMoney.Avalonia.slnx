@@ -1,4 +1,6 @@
 <Solution>
   <Project Path="MyMoney.App/MyMoney.App.csproj" />
+  <Project Path="MyMoney.App.Tests/MyMoney.App.Tests.csproj" />
   <Project Path="MyMoney.Core/MyMoney.Core.csproj" />
+  <Project Path="MyMoney.Core.Tests/MyMoney.Core.Tests.csproj" />
 </Solution>

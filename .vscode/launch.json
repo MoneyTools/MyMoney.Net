@@ -1,0 +1,50 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "MyMoney (Avalonia) – open JPDup-2025-21",
+      "type": "coreclr",
+      "request": "launch",
+      "preLaunchTask": "build-avalonia",
+      "program": "${workspaceFolder}/Source/Avalonia/MyMoney.App/bin/Debug/net10.0/MyMoney.dll",
+      "args": [
+        "/Users/jp/Library/CloudStorage/SynologyDrive-home/Finances/2025/myMoney2025/JPDup-2025-21.MyMoney.mmdb"
+      ],
+      "cwd": "${workspaceFolder}/Source/Avalonia/MyMoney.App",
+      "console": "internalConsole",
+      "stopAtEntry": false
+    },
+    {
+      "name": "MyMoney (Avalonia)",
+      "type": "coreclr",
+      "request": "launch",
+      "preLaunchTask": "build-avalonia",
+      "program": "${workspaceFolder}/Source/Avalonia/MyMoney.App/bin/Debug/net10.0/MyMoney.dll",
+      "args": [],
+      "cwd": "${workspaceFolder}/Source/Avalonia/MyMoney.App",
+      "console": "internalConsole",
+      "stopAtEntry": false
+    },
+    {
+      "name": "MyMoney (Avalonia) – open .mmdb",
+      "type": "coreclr",
+      "request": "launch",
+      "preLaunchTask": "build-avalonia",
+      "program": "${workspaceFolder}/Source/Avalonia/MyMoney.App/bin/Debug/net10.0/MyMoney.dll",
+      "args": [
+        "${input:mmdbPath}"
+      ],
+      "cwd": "${workspaceFolder}/Source/Avalonia/MyMoney.App",
+      "console": "internalConsole",
+      "stopAtEntry": false
+    }
+  ],
+  "inputs": [
+    {
+      "id": "mmdbPath",
+      "type": "promptString",
+      "description": "Path to a .mmdb file",
+      "default": "/Users/jp/Library/CloudStorage/SynologyDrive-home/Finances/2025/myMoney2025/JPDup-2025-21.MyMoney.mmdb"
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:data="clr-namespace:Walkabout.Data;assembly=MyMoney.Core"
+             x:Class="MyMoney.App.Selectors.SecuritiesSelector">
+  <DockPanel>
+    <TextBox x:Name="FilterBox" DockPanel.Dock="Top" Margin="4" PlaceholderText="Filter securities" TextChanged="OnFilterChanged" />
+    <ListBox x:Name="SecurityList" SelectionChanged="OnSelectionChanged">
+      <ListBox.ItemTemplate>
+        <DataTemplate x:DataType="data:Security">
+          <Grid ColumnDefinitions="64,*">
+            <TextBlock Text="{Binding Symbol}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+            <TextBlock Grid.Column="1" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+          </Grid>
+        </DataTemplate>
+      </ListBox.ItemTemplate>
+    </ListBox>
+  </DockPanel>
+</UserControl>

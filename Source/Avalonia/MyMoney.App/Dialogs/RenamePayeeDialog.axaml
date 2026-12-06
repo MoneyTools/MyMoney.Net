@@ -1,0 +1,27 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="MyMoney.App.Dialogs.RenamePayeeDialog"
+        Title="Rename payee" Width="480" SizeToContent="Height" CanResize="False"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
+  <StackPanel Margin="16" Spacing="10">
+    <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="8" ColumnSpacing="12">
+      <TextBlock Text="From" VerticalAlignment="Center" />
+      <TextBox x:Name="PatternBox" Grid.Column="1" TextChanged="OnTextChanged" />
+      <CheckBox x:Name="RegexBox" Grid.Row="1" Grid.Column="1" Content="Use regular expressions" IsCheckedChanged="OnCheckChanged" />
+      <TextBlock Grid.Row="2" Text="To" VerticalAlignment="Center" />
+      <AutoCompleteBox x:Name="ToBox" Grid.Row="2" Grid.Column="1" FilterMode="Contains" MinimumPrefixLength="1"
+                       MaxDropDownHeight="280" TextChanged="OnTextChanged" />
+      <Button x:Name="CamelCaseButton" Grid.Row="3" Grid.Column="1" Content="Camel Case" Click="OnCamelCaseClick"
+              ToolTip.Tip="Fill in To from From, capitalizing each word" />
+    </Grid>
+    <Border BorderBrush="Gray" BorderThickness="0,1,0,0" Padding="0,8,0,0">
+      <CheckBox x:Name="AutoBox" Content="Auto-rename (make this an ongoing rename: an alias)" IsCheckedChanged="OnCheckChanged" />
+    </Border>
+    <TextBlock x:Name="ClashPrompt" Text="These existing aliases will be subsumed by your new alias:" TextWrapping="Wrap" IsVisible="False" />
+    <ListBox x:Name="ClashingAliases" MaxHeight="200" IsVisible="False" />
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+      <Button x:Name="OkButton" Content="OK" IsDefault="True" Click="OnOkClick" MinWidth="80" />
+      <Button Content="Cancel" IsCancel="True" Click="OnCancelClick" MinWidth="80" />
+    </StackPanel>
+  </StackPanel>
+</Window>

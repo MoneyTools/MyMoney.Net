@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Used off Windows: skips tests whose inputs are Windows paths (c:\...). -->
+<RunSettings>
+  <NUnit>
+    <Where>test != Walkabout.Tests.FileHelperTests.TestRelativeUri</Where>
+  </NUnit>
+</RunSettings>

@@ -1,0 +1,19 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:data="clr-namespace:Walkabout.Data;assembly=MyMoney.Core"
+             x:Class="MyMoney.App.Selectors.AccountsSelector">
+  <DockPanel>
+    <CheckBox x:Name="ShowClosedBox" DockPanel.Dock="Bottom" Content="Show closed accounts" Margin="8,4"
+              IsCheckedChanged="OnShowClosedChanged" />
+    <ListBox x:Name="AccountList" SelectionChanged="OnSelectionChanged">
+      <ListBox.ItemTemplate>
+        <DataTemplate x:DataType="data:Account">
+          <Grid ColumnDefinitions="*,Auto">
+            <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+            <TextBlock Grid.Column="1" Margin="8,0,0,0" Text="{Binding Balance, StringFormat={}{0:N2}}" />
+          </Grid>
+        </DataTemplate>
+      </ListBox.ItemTemplate>
+    </ListBox>
+  </DockPanel>
+</UserControl>

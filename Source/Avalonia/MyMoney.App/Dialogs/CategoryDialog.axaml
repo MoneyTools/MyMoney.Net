@@ -1,0 +1,34 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="MyMoney.App.Dialogs.CategoryDialog"
+        Title="Category" Width="460" SizeToContent="Height" CanResize="False"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
+  <StackPanel Margin="16" Spacing="10">
+    <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="8" ColumnSpacing="12">
+      <TextBlock Text="Category" VerticalAlignment="Center" />
+      <TextBox x:Name="NameBox" Grid.Column="1" />
+      <TextBlock Grid.Row="1" Text="Type" VerticalAlignment="Center" />
+      <ComboBox x:Name="TypeBox" Grid.Row="1" Grid.Column="1" HorizontalAlignment="Stretch" />
+      <TextBlock Grid.Row="2" Text="Recurring" VerticalAlignment="Center" />
+      <ComboBox x:Name="RecurringBox" Grid.Row="2" Grid.Column="1" HorizontalAlignment="Stretch" />
+      <TextBlock Grid.Row="3" Text="Color" VerticalAlignment="Center" />
+      <DockPanel Grid.Row="3" Grid.Column="1">
+        <Border x:Name="ColorSwatch" DockPanel.Dock="Right" Width="28" Height="22" Margin="8,0,0,0" CornerRadius="3"
+                BorderThickness="1" BorderBrush="Gray" />
+        <TextBox x:Name="ColorBox" PlaceholderText="#RRGGBB" TextChanged="OnColorChanged" />
+      </DockPanel>
+      <TextBlock Grid.Row="4" Text="Tax category" VerticalAlignment="Center" />
+      <AutoCompleteBox x:Name="TaxCategoryBox" Grid.Row="4" Grid.Column="1" FilterMode="Contains" MinimumPrefixLength="0"
+                       PlaceholderText="None" MaxDropDownHeight="300" />
+      <TextBlock Grid.Row="5" Text="Description" VerticalAlignment="Top" Margin="0,6,0,0" />
+      <TextBox x:Name="DescriptionBox" Grid.Row="5" Grid.Column="1" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="60" />
+    </Grid>
+    <TextBlock x:Name="ErrorText" Foreground="IndianRed" TextWrapping="Wrap" IsVisible="False" />
+    <TextBlock Text="A new name (Food:Dining) makes or picks that category, as in the WPF app. Changing the type changes its subcategories too."
+               TextWrapping="Wrap" Opacity="0.7" FontSize="12" />
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+      <Button x:Name="OkButton" Content="OK" IsDefault="True" Click="OnOkClick" MinWidth="80" />
+      <Button Content="Cancel" IsCancel="True" Click="OnCancelClick" MinWidth="80" />
+    </StackPanel>
+  </StackPanel>
+</Window>

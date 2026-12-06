@@ -138,6 +138,12 @@ namespace System.Windows.Threading
         /// <summary>Creates a dispatcher bound to the calling thread's synchronization context.</summary>
         public static Dispatcher FromCurrentThread() => new Dispatcher(SynchronizationContext.Current);
 
+        /// <summary>A dispatcher for the calling thread, as in WPF.</summary>
+        public static Dispatcher CurrentDispatcher => FromCurrentThread();
+
+        /// <summary>The synchronization context work is posted to (null: work runs inline).</summary>
+        public SynchronizationContext Context => this.context;
+
         /// <summary>Queues <paramref name="d"/> on the UI thread without waiting.</summary>
         public object BeginInvoke(Delegate d, params object[] args)
         {

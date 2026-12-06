@@ -1,0 +1,113 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:data="clr-namespace:Walkabout.Data;assembly=MyMoney.Core"
+             xmlns:app="clr-namespace:MyMoney.App"
+             xmlns:views="clr-namespace:MyMoney.App.Views"
+             x:Class="MyMoney.App.Views.TransactionsView">
+  <UserControl.Resources>
+    <app:CategoryNameConverter x:Key="CategoryNames" />
+    <app:SecurityConverter x:Key="Securities" />
+    <app:UnitsConverter x:Key="Units" />
+    <app:InvestmentTypeConverter x:Key="InvestmentTypes" />
+  </UserControl.Resources>
+  <DockPanel>
+    <DockPanel DockPanel.Dock="Top" Margin="8,4">
+      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8">
+        <Button x:Name="NewButton" Content="New transaction" Click="OnNewClick" IsEnabled="False" />
+        <Button x:Name="SplitButton" Content="Split" Click="OnSplitClick" IsEnabled="False"
+                ToolTip.Tip="Divide the selected transaction across several categories or payees" />
+        <Button x:Name="DeleteButton" Content="Delete" Click="OnDeleteClick" IsEnabled="False" />
+      </StackPanel>
+      <TextBlock x:Name="CaptionText" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+    </DockPanel>
+    <!-- Investment accounts: their transactions, or their portfolio. -->
+    <TabStrip x:Name="AccountTabs" DockPanel.Dock="Top" Margin="8,0" IsVisible="False" SelectionChanged="OnAccountTabChanged">
+      <TabStripItem Content="Transactions" />
+      <TabStripItem Content="Portfolio" />
+    </TabStrip>
+    <Panel>
+    <DockPanel x:Name="TransactionsPane">
+    <!-- The selected transaction's splits: shown when it is split. -->
+    <Border x:Name="SplitsPanel" DockPanel.Dock="Bottom" Height="220" IsVisible="False"
+            BorderThickness="0,1,0,0" BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}">
+      <DockPanel Margin="8,4">
+        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,4">
+          <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8">
+            <Button x:Name="AddSplitButton" Content="Add split" Click="OnAddSplitClick" />
+            <Button x:Name="DeleteSplitButton" Content="Delete split" Click="OnDeleteSplitClick" />
+            <Button x:Name="RemoveSplitsButton" Content="Remove splits" Click="OnRemoveSplitsClick" />
+          </StackPanel>
+          <TextBlock Text="Splits" FontWeight="SemiBold" VerticalAlignment="Center" />
+          <TextBlock x:Name="UnassignedText" Margin="16,0,0,0" VerticalAlignment="Center" />
+        </DockPanel>
+        <DataGrid x:Name="SplitGrid" x:DataType="data:Split" CanUserSortColumns="False" GridLinesVisibility="Horizontal"
+                  BeginningEdit="OnSplitBeginningEdit" CellEditEnding="OnCellEditEnding" RowEditEnded="OnSplitRowEditEnded">
+          <DataGrid.Columns>
+            <app:DataGridAutoCompleteColumn Header="Payee" Width="2*" MinWidth="120"
+                                            Binding="{Binding PayeeOrTransferCaption, UpdateSourceTrigger=Explicit}" />
+            <app:DataGridAutoCompleteColumn Header="Category" Width="2*" MinWidth="120" FilterMode="Contains" IsReadOnly="False"
+                                            Binding="{Binding Category, Converter={StaticResource CategoryNames}, UpdateSourceTrigger=Explicit}" />
+            <DataGridTextColumn Header="Memo" Width="2*" MinWidth="120" Binding="{Binding Memo, UpdateSourceTrigger=Explicit}" />
+            <DataGridTextColumn Header="Amount" Width="110" Binding="{Binding Amount, StringFormat={}{0:N2}, UpdateSourceTrigger=Explicit}" />
+          </DataGrid.Columns>
+        </DataGrid>
+      </DockPanel>
+    </Border>
+    <!--
+      Cells commit through the core's own setters, which handle transfers, payees and reconciled amounts.
+      Every editable binding is Explicit: the core acts on each value it is given (a payee name creates a payee, a
+      transfer caption creates a transfer), so values are written once, when the cell is committed (OnCellEditEnding).
+    -->
+    <DataGrid x:Name="TransactionGrid" x:DataType="data:Transaction"
+              IsReadOnly="True" CanUserSortColumns="True" GridLinesVisibility="Horizontal"
+              BeginningEdit="OnBeginningEdit" CellEditEnding="OnCellEditEnding" RowEditEnded="OnRowEditEnded" SelectionChanged="OnTransactionSelected"
+              KeyDown="OnGridKeyDown">
+      <DataGrid.Columns>
+        <!-- Views across accounts only (Tag="Multi"): category, payee and security views. -->
+        <DataGridTextColumn Header="Account" Tag="Multi" IsVisible="False" Width="140" Binding="{Binding Account.Name}" IsReadOnly="True" />
+        <DataGridTextColumn Header="Num" Width="70" Binding="{Binding Number, UpdateSourceTrigger=Explicit}" />
+        <DataGridTextColumn Header="Date" Width="100" Binding="{Binding Date, StringFormat={}{0:d}, UpdateSourceTrigger=Explicit}" />
+        <app:DataGridAutoCompleteColumn Header="Payee" Binding="{Binding PayeeOrTransferCaption, UpdateSourceTrigger=Explicit}" Width="2*" MinWidth="120" />
+        <app:DataGridAutoCompleteColumn Header="Category" Binding="{Binding Category, Converter={StaticResource CategoryNames}, UpdateSourceTrigger=Explicit}"
+                            FilterMode="Contains"
+                            SortMemberPath="CategoryFullName" Width="2*" MinWidth="120"
+                            IsReadOnly="False" />
+        <DataGridTextColumn Header="Memo" Binding="{Binding Memo, UpdateSourceTrigger=Explicit}" Width="2*" MinWidth="120" />
+        <!-- Investment accounts only (Tag="Investment"): shown or hidden when an account is selected. -->
+        <DataGridTemplateColumn Header="Activity" Width="100" Tag="Investment" IsVisible="False" SortMemberPath="InvestmentType">
+          <DataGridTemplateColumn.CellTemplate>
+            <DataTemplate x:DataType="data:Transaction">
+              <TextBlock Text="{Binding InvestmentType, Converter={StaticResource InvestmentTypes}}"
+                         VerticalAlignment="Center" Margin="12,0" />
+            </DataTemplate>
+          </DataGridTemplateColumn.CellTemplate>
+          <DataGridTemplateColumn.CellEditingTemplate>
+            <DataTemplate x:DataType="data:Transaction">
+              <ComboBox ItemsSource="{x:Static app:InvestmentTypeConverter.Choices}" SelectedItem="{Binding InvestmentType, UpdateSourceTrigger=Explicit}"
+                        HorizontalAlignment="Stretch">
+                <ComboBox.ItemTemplate>
+                  <DataTemplate x:DataType="data:InvestmentType">
+                    <TextBlock Text="{Binding Converter={StaticResource InvestmentTypes}}" MinHeight="16" />
+                  </DataTemplate>
+                </ComboBox.ItemTemplate>
+              </ComboBox>
+            </DataTemplate>
+          </DataGridTemplateColumn.CellEditingTemplate>
+        </DataGridTemplateColumn>
+        <app:DataGridAutoCompleteColumn Header="Security" Width="96" Tag="Investment" IsVisible="False" IsReadOnly="False" FilterMode="Contains"
+                            Binding="{Binding InvestmentSecurity, Converter={StaticResource Securities}, UpdateSourceTrigger=Explicit}"
+                            SortMemberPath="SortableInvestmentSecurity" />
+        <DataGridTextColumn Header="Units" Width="90" Tag="Investment" IsVisible="False" IsReadOnly="False"
+                            Binding="{Binding InvestmentUnits, Converter={StaticResource Units}, UpdateSourceTrigger=Explicit}" SortMemberPath="InvestmentUnits" />
+        <DataGridTextColumn Header="Unit Price" Width="96" Tag="Investment" IsVisible="False"
+                            Binding="{Binding InvestmentUnitPrice, StringFormat='{}{0:#,##0.00##}', UpdateSourceTrigger=Explicit}" />
+        <DataGridTextColumn Header="Status" Width="70" Binding="{Binding StatusString, UpdateSourceTrigger=Explicit}" />
+        <DataGridTextColumn Header="Amount" Width="110" Binding="{Binding Amount, StringFormat={}{0:N2}, UpdateSourceTrigger=Explicit}" />
+        <DataGridTextColumn Header="Balance" Tag="Single" Width="110" Binding="{Binding Balance, StringFormat={}{0:N2}}" IsReadOnly="True" />
+      </DataGrid.Columns>
+    </DataGrid>
+    </DockPanel>
+    <views:ReportView x:Name="PortfolioView" IsVisible="False" />
+    </Panel>
+  </DockPanel>
+</UserControl>

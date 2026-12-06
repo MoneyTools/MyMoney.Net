@@ -1,0 +1,79 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:data="clr-namespace:Walkabout.Data;assembly=MyMoney.Core"
+             xmlns:app="clr-namespace:MyMoney.App"
+             x:Class="MyMoney.App.Views.SecuritiesView">
+  <DockPanel>
+    <DockPanel DockPanel.Dock="Top" Margin="8,4">
+      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8">
+        <TextBox x:Name="SecurityFilterBox" Width="180" PlaceholderText="Filter" TextChanged="OnFilterChanged" />
+        <CheckBox x:Name="ShowAllSecuritiesBox" Content="Show all securities" IsCheckedChanged="OnShowAllChanged"
+                  ToolTip.Tip="Show every security, not only the ones held now" />
+        <Button x:Name="NewSecurityButton" Content="New security" Click="OnNewClick" />
+        <Button x:Name="DeleteSecurityButton" Content="Delete" Click="OnDeleteClick" IsEnabled="False" />
+        <Button x:Name="SecurityTransactionsButton" Content="Transactions" Click="OnTransactionsClick" IsEnabled="False"
+                ToolTip.Tip="Show the transactions in the selected security" />
+      </StackPanel>
+      <TextBlock Text="Securities" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center" />
+    </DockPanel>
+    <!-- The selected security's stock splits. -->
+    <Border x:Name="StockSplitsPanel" DockPanel.Dock="Bottom" Height="200" IsVisible="False"
+            BorderThickness="0,1,0,0" BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}">
+      <DockPanel Margin="8,4">
+        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,4">
+          <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8">
+            <Button x:Name="AddStockSplitButton" Content="Add stock split" Click="OnAddStockSplitClick" />
+            <Button x:Name="DeleteStockSplitButton" Content="Delete stock split" Click="OnDeleteStockSplitClick" />
+          </StackPanel>
+          <TextBlock x:Name="StockSplitsCaption" FontWeight="SemiBold" VerticalAlignment="Center" />
+        </DockPanel>
+        <DataGrid x:Name="StockSplitGrid" x:DataType="data:StockSplit" CanUserSortColumns="False" GridLinesVisibility="Horizontal"
+                  CellEditEnding="OnCellEditEnding" ToolTip.Tip="Numerator for denominator: 2 for 1 is a split, 1 for 10 a reverse split">
+          <DataGrid.Columns>
+            <DataGridTextColumn Header="Date" Width="120" Binding="{Binding Date, StringFormat={}{0:d}, UpdateSourceTrigger=Explicit}" />
+            <DataGridTextColumn Header="Numerator" Width="110" Binding="{Binding Numerator, StringFormat='{}{0:#,##0.####}', UpdateSourceTrigger=Explicit}" />
+            <DataGridTextColumn Header="Denominator" Width="110" Binding="{Binding Denominator, StringFormat='{}{0:#,##0.####}', UpdateSourceTrigger=Explicit}" />
+          </DataGrid.Columns>
+        </DataGrid>
+      </DockPanel>
+    </Border>
+    <DataGrid x:Name="SecurityGrid" x:DataType="data:Security" CanUserSortColumns="True" GridLinesVisibility="Horizontal"
+              CellEditEnding="OnSecurityCellEditEnding" SelectionChanged="OnSecuritySelected" DoubleTapped="OnSecurityDoubleTapped">
+      <DataGrid.Columns>
+        <DataGridTextColumn Header="Name" Width="2*" MinWidth="160" Binding="{Binding Name, UpdateSourceTrigger=Explicit}" />
+        <DataGridTextColumn Header="Symbol" Width="90" Binding="{Binding Symbol, UpdateSourceTrigger=Explicit}" />
+        <DataGridTextColumn Header="CUSIP" Width="110" Binding="{Binding CuspId, UpdateSourceTrigger=Explicit}" />
+        <DataGridTemplateColumn Header="Type" Width="120" SortMemberPath="SecurityType">
+          <DataGridTemplateColumn.CellTemplate>
+            <DataTemplate x:DataType="data:Security">
+              <TextBlock Text="{Binding SecurityType}" VerticalAlignment="Center" Margin="12,0" />
+            </DataTemplate>
+          </DataGridTemplateColumn.CellTemplate>
+          <DataGridTemplateColumn.CellEditingTemplate>
+            <DataTemplate x:DataType="data:Security">
+              <ComboBox ItemsSource="{x:Static app:Choices.SecurityTypes}" SelectedItem="{Binding SecurityType, UpdateSourceTrigger=Explicit}"
+                        HorizontalAlignment="Stretch" />
+            </DataTemplate>
+          </DataGridTemplateColumn.CellEditingTemplate>
+        </DataGridTemplateColumn>
+        <DataGridTemplateColumn Header="Taxable" Width="80" SortMemberPath="Taxable">
+          <DataGridTemplateColumn.CellTemplate>
+            <DataTemplate x:DataType="data:Security">
+              <TextBlock Text="{Binding Taxable}" VerticalAlignment="Center" Margin="12,0" />
+            </DataTemplate>
+          </DataGridTemplateColumn.CellTemplate>
+          <DataGridTemplateColumn.CellEditingTemplate>
+            <DataTemplate x:DataType="data:Security">
+              <ComboBox ItemsSource="{x:Static app:Choices.YesNo}" SelectedItem="{Binding Taxable, UpdateSourceTrigger=Explicit}"
+                        HorizontalAlignment="Stretch" />
+            </DataTemplate>
+          </DataGridTemplateColumn.CellEditingTemplate>
+        </DataGridTemplateColumn>
+        <DataGridTextColumn Header="Price" Width="100" Binding="{Binding Price, StringFormat={}{0:N2}, UpdateSourceTrigger=Explicit}" />
+        <DataGridTextColumn Header="Last Price" Width="100" Binding="{Binding LastPrice, StringFormat={}{0:N2}, UpdateSourceTrigger=Explicit}" />
+        <DataGridTextColumn Header="% Change" Width="90" Binding="{Binding PercentChange, StringFormat={}{0:N2}}" IsReadOnly="True" />
+        <DataGridTextColumn Header="Price Date" Width="110" Binding="{Binding PriceDate, StringFormat={}{0:d}, UpdateSourceTrigger=Explicit}" />
+      </DataGrid.Columns>
+    </DataGrid>
+  </DockPanel>
+</UserControl>

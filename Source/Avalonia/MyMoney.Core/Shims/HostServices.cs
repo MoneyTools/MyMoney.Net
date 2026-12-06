@@ -24,6 +24,16 @@ namespace Walkabout.Utilities
             }
         }
 
+        /// <summary>
+        /// Same as the WPF property: setting it records the calling thread as the UI thread and runs work through the
+        /// dispatcher's synchronization context (none: work runs inline).
+        /// </summary>
+        public static System.Windows.Threading.Dispatcher CurrentDispatcher
+        {
+            get => context == null ? null : new System.Windows.Threading.Dispatcher(context);
+            set => Context = value?.Context;
+        }
+
         /// <summary>Queues <paramref name="d"/> on the UI thread, or runs it now when already on it.</summary>
         public static object BeginInvoke(Delegate d, params object[] args)
         {

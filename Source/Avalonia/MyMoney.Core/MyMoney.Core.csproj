@@ -17,6 +17,12 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <!-- The WPF reports and views live in the same assembly as the core and use its internals; their Avalonia ports do too. -->
+    <InternalsVisibleTo Include="MyMoney" />
+    <InternalsVisibleTo Include="MyMoney.App.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
     <!-- Files that are user-interface glue (dialogs, controllers, clipboard, Windows ACLs); they stay in the WPF app for now. -->
     <UiOnlySource Include="$(WpfSource)Database/MoneyDataObject.cs" />
     <UiOnlySource Include="$(WpfSource)Database/SampleDatabase.cs" />
@@ -42,6 +48,15 @@
     <EmbeddedResource Include="$(WpfSource)Properties/Resources.resx" Link="Linked/Properties/Resources.resx" LogicalName="Walkabout.Properties.Resources.resources" />
     <Compile Include="$(WpfSource)Views/IView.cs;$(WpfSource)Views/ViewState.cs" Link="Linked/Views/%(Filename)%(Extension)" />
     <Compile Include="Shims/*.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Data files the core loads by resource name ("Walkabout.<folder>.<file>"), as in the WPF project. -->
+    <CoreResource Include="Ofx/ofx160.dtd;Ofx/ofx201.dtd;Ofx/OfxProviderList.xml;Ofx/MfaPhrases.xml;Ofx/OfxErrorTemplate.htm;Taxes/TxfSpec.txt;Database/SampleData.xml;Database/SampleStockQuotes.zip" />
+    <CoreResource Update="@(CoreResource)" ResourceName="Walkabout.$([System.String]::Copy('%(Identity)').Replace('/', '.'))" />
+    <EmbeddedResource Include="@(CoreResource->'$(WpfSource)%(Identity)')" Link="Linked/%(Identity)" LogicalName="%(ResourceName)" />
+    <!-- Tax tables read from disk next to the app. -->
+    <Content Include="$(WpfSource)Taxes/FederalTaxes.json;$(WpfSource)Taxes/StateTaxes.json" Link="Taxes/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>

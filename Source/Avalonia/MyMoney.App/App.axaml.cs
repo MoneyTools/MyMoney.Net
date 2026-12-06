@@ -17,6 +17,8 @@ public partial class App : Application
     {
         // the core marshals change notifications to the UI thread through this
         UiDispatcher.Context = SynchronizationContext.Current;
+        // the core's questions and error messages
+        MessageBoxEx.Handler = MessageDialog.Show;
 
         if (this.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {

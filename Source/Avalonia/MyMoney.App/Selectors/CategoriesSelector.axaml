@@ -1,0 +1,21 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:data="clr-namespace:Walkabout.Data;assembly=MyMoney.Core"
+             x:Class="MyMoney.App.Selectors.CategoriesSelector">
+  <DockPanel>
+    <TextBox x:Name="FilterBox" DockPanel.Dock="Top" Margin="4" PlaceholderText="Filter categories" TextChanged="OnFilterChanged" />
+    <TreeView x:Name="CategoryTree" SelectionChanged="OnSelectionChanged" DoubleTapped="OnDoubleTapped">
+      <TreeView.ContextMenu>
+        <ContextMenu>
+          <MenuItem x:Name="CategoryPropertiesItem" Header="_Properties…" Click="OnPropertiesClick" />
+          <MenuItem x:Name="NewCategoryItem" Header="_New category…" Click="OnNewCategoryClick" />
+        </ContextMenu>
+      </TreeView.ContextMenu>
+      <TreeView.ItemTemplate>
+        <TreeDataTemplate x:DataType="data:Category" ItemsSource="{Binding Subcategories}">
+          <TextBlock Text="{Binding Label}" />
+        </TreeDataTemplate>
+      </TreeView.ItemTemplate>
+    </TreeView>
+  </DockPanel>
+</UserControl>

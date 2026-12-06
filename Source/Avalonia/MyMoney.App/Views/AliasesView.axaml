@@ -1,0 +1,42 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:data="clr-namespace:Walkabout.Data;assembly=MyMoney.Core"
+             xmlns:app="clr-namespace:MyMoney.App"
+             x:Class="MyMoney.App.Views.AliasesView">
+  <UserControl.Resources>
+    <app:PayeeNameConverter x:Key="PayeeNames" />
+  </UserControl.Resources>
+  <DockPanel>
+    <DockPanel DockPanel.Dock="Top" Margin="8,4">
+      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8">
+        <TextBox x:Name="AliasFilterBox" Width="180" PlaceholderText="Filter" TextChanged="OnFilterChanged" />
+        <Button x:Name="NewAliasButton" Content="New alias" Click="OnNewClick" />
+        <Button x:Name="DeleteAliasButton" Content="Delete" Click="OnDeleteClick" />
+      </StackPanel>
+      <TextBlock Text="Aliases" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center" />
+    </DockPanel>
+    <TextBlock DockPanel.Dock="Bottom" Margin="8,4" Opacity="0.7" TextWrapping="Wrap"
+               Text="Downloaded and imported payee names matching a pattern are renamed to its payee. A Regex pattern is a regular expression; otherwise the name must match exactly." />
+    <DataGrid x:Name="AliasGrid" x:DataType="data:Alias" CanUserSortColumns="True" GridLinesVisibility="Horizontal"
+              CellEditEnding="OnCellEditEnding">
+      <DataGrid.Columns>
+        <DataGridTextColumn Header="Pattern" Width="2*" MinWidth="200" Binding="{Binding Pattern, UpdateSourceTrigger=Explicit}" />
+        <DataGridTemplateColumn Header="Type" Width="100" SortMemberPath="AliasType">
+          <DataGridTemplateColumn.CellTemplate>
+            <DataTemplate x:DataType="data:Alias">
+              <TextBlock Text="{Binding AliasType}" VerticalAlignment="Center" Margin="12,0" />
+            </DataTemplate>
+          </DataGridTemplateColumn.CellTemplate>
+          <DataGridTemplateColumn.CellEditingTemplate>
+            <DataTemplate x:DataType="data:Alias">
+              <ComboBox ItemsSource="{x:Static app:Choices.AliasTypes}" SelectedItem="{Binding AliasType, UpdateSourceTrigger=Explicit}"
+                        HorizontalAlignment="Stretch" />
+            </DataTemplate>
+          </DataGridTemplateColumn.CellEditingTemplate>
+        </DataGridTemplateColumn>
+        <app:DataGridAutoCompleteColumn Header="Payee" Width="2*" MinWidth="160" FilterMode="Contains" IsReadOnly="False"
+                                        Binding="{Binding Payee, Converter={StaticResource PayeeNames}, UpdateSourceTrigger=Explicit}" />
+      </DataGrid.Columns>
+    </DataGrid>
+  </DockPanel>
+</UserControl>

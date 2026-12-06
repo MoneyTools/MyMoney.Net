@@ -1,0 +1,21 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="MyMoney.App.Dialogs.NewSecurityDialog"
+        Title="New security" Width="420" SizeToContent="Height" CanResize="False"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
+  <StackPanel Margin="16" Spacing="10">
+    <TextBlock x:Name="PromptText" TextWrapping="Wrap" />
+    <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="8" ColumnSpacing="12">
+      <TextBlock Text="Symbol" VerticalAlignment="Center" />
+      <TextBox x:Name="SymbolBox" Grid.Column="1" />
+      <TextBlock Grid.Row="1" Text="Name" VerticalAlignment="Center" />
+      <TextBox x:Name="NameBox" Grid.Row="1" Grid.Column="1" />
+      <TextBlock Grid.Row="2" Text="Type" VerticalAlignment="Center" />
+      <ComboBox x:Name="TypeBox" Grid.Row="2" Grid.Column="1" HorizontalAlignment="Stretch" />
+    </Grid>
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+      <Button x:Name="CreateButton" Content="Create" IsDefault="True" Click="OnCreateClick" MinWidth="80" />
+      <Button Content="Cancel" IsCancel="True" Click="OnCancelClick" MinWidth="80" />
+    </StackPanel>
+  </StackPanel>
+</Window>

@@ -1,0 +1,17 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="MyMoney.App.Views.ReportView">
+  <DockPanel>
+    <StackPanel x:Name="ReportToolbar" DockPanel.Dock="Top" Orientation="Horizontal" Spacing="8" Margin="16,6,16,0">
+      <TextBlock x:Name="DateLabel" Text="As of" VerticalAlignment="Center" />
+      <CalendarDatePicker x:Name="ReportDatePicker" SelectedDateChanged="OnDateChanged" />
+      <ContentControl x:Name="OptionsHost" VerticalAlignment="Center" />
+      <Button x:Name="BackButton" Content="Back" Click="OnBackClick" IsVisible="False"
+              ToolTip.Tip="Return to the report this one was drilled into from" />
+      <Button x:Name="ExpandAllButton" Content="Expand all" Click="OnExpandAllClick" />
+      <Button x:Name="CollapseAllButton" Content="Collapse all" Click="OnCollapseAllClick" />
+      <TextBlock x:Name="ErrorText" Foreground="IndianRed" VerticalAlignment="Center" />
+    </StackPanel>
+    <ScrollViewer x:Name="ReportScroller" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" />
+  </DockPanel>
+</UserControl>

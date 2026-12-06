@@ -1,0 +1,19 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="MyMoney.App.MessageDialog"
+        Width="460" SizeToContent="Height" MaxHeight="600" CanResize="False"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
+  <DockPanel Margin="16">
+    <StackPanel x:Name="ButtonPanel" DockPanel.Dock="Bottom" Orientation="Horizontal"
+                HorizontalAlignment="Right" Spacing="8" Margin="0,16,0,0" />
+    <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto">
+      <TextBlock x:Name="IconText" FontSize="28" Margin="0,0,16,0" VerticalAlignment="Top" />
+      <SelectableTextBlock x:Name="MessageText" Grid.Column="1" TextWrapping="Wrap" />
+      <Expander x:Name="DetailsExpander" Grid.Row="1" Grid.Column="1" Header="Details"
+                Margin="0,12,0,0" HorizontalAlignment="Stretch" IsVisible="False">
+        <TextBox x:Name="DetailsText" IsReadOnly="True" TextWrapping="Wrap" MaxHeight="240"
+                 FontFamily="{DynamicResource ContentControlThemeFontFamily}" />
+      </Expander>
+    </Grid>
+  </DockPanel>
+</Window>

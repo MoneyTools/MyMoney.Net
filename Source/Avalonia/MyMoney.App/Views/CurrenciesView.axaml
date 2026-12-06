@@ -1,0 +1,28 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:data="clr-namespace:Walkabout.Data;assembly=MyMoney.Core"
+             xmlns:app="clr-namespace:MyMoney.App"
+             x:Class="MyMoney.App.Views.CurrenciesView">
+  <DockPanel>
+    <DockPanel DockPanel.Dock="Top" Margin="8,4">
+      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8">
+        <Button x:Name="NewCurrencyButton" Content="New currency" Click="OnNewClick" />
+        <Button x:Name="DeleteCurrencyButton" Content="Delete" Click="OnDeleteClick" />
+      </StackPanel>
+      <TextBlock Text="Currencies" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center" />
+    </DockPanel>
+    <TextBlock DockPanel.Dock="Bottom" Margin="8,4" Opacity="0.7" TextWrapping="Wrap"
+               Text="Ratio: the value of one unit of the currency in US dollars. Typing a symbol fills in its name and culture." />
+    <DataGrid x:Name="CurrencyGrid" x:DataType="data:Currency" CanUserSortColumns="True" GridLinesVisibility="Horizontal"
+              CellEditEnding="OnCellEditEnding">
+      <DataGrid.Columns>
+        <app:DataGridAutoCompleteColumn Header="Symbol" Width="90" Binding="{Binding Symbol, UpdateSourceTrigger=Explicit}" />
+        <DataGridTextColumn Header="Name" Width="2*" MinWidth="160" Binding="{Binding Name, UpdateSourceTrigger=Explicit}" />
+        <app:DataGridAutoCompleteColumn Header="Culture" Width="110" FilterMode="Contains"
+                                        Binding="{Binding CultureCode, UpdateSourceTrigger=Explicit}" />
+        <DataGridTextColumn Header="Ratio" Width="110" Binding="{Binding Ratio, StringFormat={}{0:0.0000}, UpdateSourceTrigger=Explicit}" />
+        <DataGridTextColumn Header="Last Ratio" Width="110" Binding="{Binding LastRatio, StringFormat={}{0:0.0000}, UpdateSourceTrigger=Explicit}" />
+      </DataGrid.Columns>
+    </DataGrid>
+  </DockPanel>
+</UserControl>
