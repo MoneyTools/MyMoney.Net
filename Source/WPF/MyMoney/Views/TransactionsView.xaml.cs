@@ -2669,7 +2669,7 @@ namespace Walkabout.Views
             //
             // Hide / Show Tabs
             //
-            if (a != null && (a.Type == AccountType.Brokerage || a.Type == AccountType.Retirement))
+            if (a != null && (a.Type == AccountType.Brokerage || a.Type == AccountType.Retirement || a.Type == AccountType.Education || a.Type == AccountType.HSA))
             {
                 this.InvestmentAccountTabs.Visibility = System.Windows.Visibility.Visible;
             }
