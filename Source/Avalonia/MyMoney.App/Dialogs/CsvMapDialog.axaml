@@ -1,0 +1,24 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="MyMoney.App.Dialogs.CsvMapDialog"
+        Title="CSV Import Field Map" Width="440" Height="480"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
+  <DockPanel Margin="16">
+    <TextBlock DockPanel.Dock="Top" TextWrapping="Wrap" Margin="0,0,0,10"
+               Text="Pick the transaction field each column of the file goes into; leave a column empty to skip it." />
+    <StackPanel DockPanel.Dock="Bottom" Spacing="8" Margin="0,10,0,0">
+      <TextBlock x:Name="CsvMapErrorText" Foreground="IndianRed" TextWrapping="Wrap" IsVisible="False" />
+      <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+        <CheckBox x:Name="NegateBox" Content="Negate amounts" VerticalAlignment="Center"
+                  ToolTip.Tip="For files where money spent is positive (credit card statements, for example)" />
+        <Button Grid.Column="1" Content="OK" IsDefault="True" MinWidth="80" Click="OnOkClick" />
+        <Button Grid.Column="2" Content="Cancel" IsCancel="True" MinWidth="80" Click="OnCancelClick" />
+      </Grid>
+    </StackPanel>
+    <Border BorderThickness="1" BorderBrush="Gray" CornerRadius="2">
+      <ScrollViewer>
+        <Grid x:Name="FieldRows" ColumnDefinitions="Auto,*" Margin="8" RowSpacing="6" ColumnSpacing="12" />
+      </ScrollViewer>
+    </Border>
+  </DockPanel>
+</Window>

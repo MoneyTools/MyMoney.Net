@@ -205,6 +205,15 @@ public partial class MainWindow : Window, IStatusService
     {
         this.Accounts.Selected += this.ShowAccount;
         this.Accounts.SelectionCleared += () => this.ShowTransactions().Clear();
+        this.Accounts.HasCsvMapping = account => this.money != null && Importing.FileImport.HasCsvMap(this.DatabaseFolder, account);
+        this.Accounts.ImportCsvRequested += async account => await this.PickAndImportCsvAsync(account);
+        this.Accounts.EditCsvMappingRequested += account =>
+        {
+            if (this.money != null && Importing.FileImport.EditCsvMap(this.money, account, this.DatabaseFolder, this.Transactions.QuoteCache))
+            {
+                this.ShowMessage($"Saved the CSV mapping of {account.Name}");
+            }
+        };
         this.Accounts.AccountChanged += account =>
         {
             if (account.Type == AccountType.Loan)
@@ -636,7 +645,7 @@ public partial class MainWindow : Window, IStatusService
 
     // ---------------------------------------------------------------- importing
 
-    /// <summary>File > Import: picks QIF, OFX/QFX or MyMoney XML files and imports them.</summary>
+    /// <summary>File > Import: picks QIF, OFX/QFX, CSV or MyMoney XML files and imports them.</summary>
     private async void OnImportClick(object? sender, RoutedEventArgs e)
     {
         if (this.money == null)
@@ -649,9 +658,10 @@ public partial class MainWindow : Window, IStatusService
             AllowMultiple = true,
             FileTypeFilter =
             [
-                new FilePickerFileType("Bank downloads and exports") { Patterns = ["*.ofx", "*.qfx", "*.qif", "*.xml"] },
+                new FilePickerFileType("Bank downloads and exports") { Patterns = ["*.ofx", "*.qfx", "*.qif", "*.csv", "*.xml"] },
                 new FilePickerFileType("OFX files") { Patterns = ["*.ofx", "*.qfx"] },
                 new FilePickerFileType("QIF files") { Patterns = ["*.qif"] },
+                new FilePickerFileType("CSV files") { Patterns = ["*.csv"] },
                 new FilePickerFileType("MyMoney XML files") { Patterns = ["*.xml"] },
                 FilePickerFileTypes.All,
             ],
@@ -676,14 +686,14 @@ public partial class MainWindow : Window, IStatusService
         }
         this.CommitAll();
         this.ShowMessage("Importing…");
-        Importing.FileImport import = new Importing.FileImport(this.money, pickAccount);
+        Importing.FileImport import = new Importing.FileImport(this.money, pickAccount, this.DatabaseFolder, this.Transactions.QuoteCache);
         await import.ImportAsync(paths);
 
         this.Accounts.Refresh();
         this.Payees.Refresh();
         this.Categories.Refresh();
         this.SecuritiesList.Refresh();
-        bool showResults = paths.Any(p => Path.GetExtension(p).ToLowerInvariant() is ".ofx" or ".qfx")
+        bool showResults = paths.Any(p => Path.GetExtension(p).ToLowerInvariant() is ".ofx" or ".qfx" or ".csv")
             || import.Results.Any(r => r.IsError || r.Error != null);
         if (showResults)
         {
@@ -694,6 +704,46 @@ public partial class MainWindow : Window, IStatusService
         {
             this.AccountsSection.IsExpanded = true;
             this.ShowAccountTransactions(import.LastAccount);
+        }
+        this.ShowMessage(import.TransactionCount > 0 ? $"Loaded {import.TransactionCount} transactions" : "No new transactions");
+        return import;
+    }
+
+    /// <summary>The folder of the open database (where WPF keeps CsvMaps, Reports, Logs…), or null.</summary>
+    private string? DatabaseFolder => this.database != null ? Path.GetDirectoryName(this.database.DatabasePath) : null;
+
+    /// <summary>The account list's Import CSV…: picks a CSV file and imports it into <paramref name="account"/>.</summary>
+    private async Task PickAndImportCsvAsync(Account account)
+    {
+        IReadOnlyList<IStorageFile> files = await this.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+        {
+            Title = "Import .csv file",
+            AllowMultiple = false,
+            FileTypeFilter = [new FilePickerFileType("CSV files") { Patterns = ["*.csv"] }],
+        });
+        if (files.Count > 0 && files[0].TryGetLocalPath() is string path)
+        {
+            await this.ImportCsvIntoAsync(account, path);
+        }
+    }
+
+    /// <summary>Imports the CSV file <paramref name="path"/> into <paramref name="account"/> and shows the results.</summary>
+    public async Task<Importing.FileImport?> ImportCsvIntoAsync(Account account, string path)
+    {
+        if (this.money == null)
+        {
+            return null;
+        }
+        this.CommitAll();
+        Importing.FileImport import = new Importing.FileImport(this.money, null, this.DatabaseFolder, this.Transactions.QuoteCache);
+        await import.ImportCsvIntoAsync(account, path);
+        this.Accounts.Refresh();
+        this.Payees.Refresh();
+        this.SecuritiesList.Refresh();
+        if (import.Results.Count > 0)
+        {
+            this.ShowPane(this.DownloadPane);
+            this.DownloadPane.Show(import.Results);
         }
         this.ShowMessage(import.TransactionCount > 0 ? $"Loaded {import.TransactionCount} transactions" : "No new transactions");
         return import;

@@ -26,8 +26,6 @@
     <!-- Files that are user-interface glue (dialogs, controllers, clipboard, Windows ACLs); they stay in the WPF app for now. -->
     <UiOnlySource Include="$(WpfSource)Database/MoneyDataObject.cs" />
     <UiOnlySource Include="$(WpfSource)Database/SampleDatabase.cs" />
-    <UiOnlySource Include="$(WpfSource)Importers/CsvImportController.cs" />
-    <UiOnlySource Include="$(WpfSource)Importers/CsvImporter.cs" />
     <UiOnlySource Include="$(WpfSource)Importers/Exporters.cs" />
     <UiOnlySource Include="$(WpfSource)Ofx/OfxDownloadController.cs" />
   </ItemGroup>

@@ -38,6 +38,15 @@ public partial class AccountsSelector : UserControl
     /// <summary>Raised after an account is deleted and no other account was left to select.</summary>
     public event Action? SelectionCleared;
 
+    /// <summary>Raised by Import CSV… with the selected account.</summary>
+    public event Action<Account>? ImportCsvRequested;
+
+    /// <summary>Raised by Edit CSV Mapping… with the selected account.</summary>
+    public event Action<Account>? EditCsvMappingRequested;
+
+    /// <summary>Whether an account has a saved CSV mapping (Edit CSV Mapping… is enabled only then, as in WPF).</summary>
+    public Func<Account, bool>? HasCsvMapping { get; set; }
+
     /// <summary>Raised after an account's properties change (its balance may have too).</summary>
     public event Action<Account>? AccountChanged;
 
@@ -171,12 +180,33 @@ public partial class AccountsSelector : UserControl
         bool hasFile = this.money != null;
         bool hasAccount = hasFile && this.SelectedAccount != null;
         this.AccountPropertiesItem.IsEnabled = hasAccount;
+        this.ImportCsvItem.IsEnabled = hasAccount;
+        this.EditCsvMappingItem.IsEnabled = hasAccount && this.HasCsvMapping?.Invoke(this.SelectedAccount!) == true;
         this.DeleteAccountItem.IsEnabled = hasAccount;
         this.NewAccountItem.IsEnabled = hasFile;
         this.NewLoanItem.IsEnabled = hasFile;
     }
 
     private async void OnPropertiesClick(object? sender, RoutedEventArgs e) => await this.EditSelectedAsync();
+
+    private void OnImportCsvClick(object? sender, RoutedEventArgs e)
+    {
+        if (this.SelectedAccount is Account a)
+        {
+            this.ImportCsvRequested?.Invoke(a);
+        }
+    }
+
+    private void OnEditCsvMappingClick(object? sender, RoutedEventArgs e)
+    {
+        if (this.SelectedAccount is Account a)
+        {
+            this.EditCsvMappingRequested?.Invoke(a);
+        }
+    }
+
+    /// <summary>Updates which menu items are enabled (after a CSV mapping is saved, for example).</summary>
+    public void RefreshMenu() => this.UpdateMenu();
 
     private async void OnNewAccountClick(object? sender, RoutedEventArgs e) => await this.AddAccountAsync(loan: false);
 

@@ -279,15 +279,15 @@ public class ImportTests
     public void OtherFilesAndBrokenFilesAreReportedInTheResults()
     {
         MainWindowDriver app = new MainWindowDriver(this.file.Path);
-        string csv = Path.Combine(this.folder, "data.csv");
+        string csv = Path.Combine(this.folder, "data.txt");
         File.WriteAllText(csv, "a,b\n");
         string broken = Path.Combine(this.folder, "broken.ofx");
         File.WriteAllText(broken, "this is not OFX");
 
         FileImport import = Import(app, [csv, broken]);
 
-        Assert.That(import.Results.Select(r => r.Caption), Is.EqualTo(new[] { "data.csv", "broken.ofx" }));
-        Assert.That(import.Results[0].Message, Does.Contain("Unrecognized file extension .csv"));
+        Assert.That(import.Results.Select(r => r.Caption), Is.EqualTo(new[] { "data.txt", "broken.ofx" }));
+        Assert.That(import.Results[0].Message, Does.Contain("Unrecognized file extension .txt"));
         Assert.That(import.Results[1].Error, Is.Not.Null);
         Assert.That(app.Get<DownloadView>("DownloadPane").IsVisible, Is.True);
         Assert.That(app.Status, Is.EqualTo("No new transactions"));

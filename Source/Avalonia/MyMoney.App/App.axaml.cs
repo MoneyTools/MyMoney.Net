@@ -20,6 +20,8 @@ public partial class App : Application
         UiDispatcher.Context = SynchronizationContext.Current;
         // the core's questions and error messages
         MessageBoxEx.Handler = MessageDialog.Show;
+        // the CSV importer's column-mapping dialog
+        Walkabout.Dialogs.CsvImportDialog.Handler = Dialogs.CsvMapDialog.Show;
         // the core's log (the OFX code needs one), in the same folder as the WPF app's
         if (Log.Instance == null)
         {

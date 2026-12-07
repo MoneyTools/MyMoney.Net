@@ -9,6 +9,8 @@
       <ListBox.ContextMenu>
         <ContextMenu>
           <MenuItem x:Name="AccountPropertiesItem" Header="_Properties…" Click="OnPropertiesClick" />
+          <MenuItem x:Name="ImportCsvItem" Header="_Import CSV…" Click="OnImportCsvClick" />
+          <MenuItem x:Name="EditCsvMappingItem" Header="Edit CSV _Mapping…" Click="OnEditCsvMappingClick" />
           <Separator />
           <MenuItem x:Name="NewAccountItem" Header="_New Account…" Click="OnNewAccountClick" />
           <MenuItem x:Name="NewLoanItem" Header="New _Loan…" Click="OnNewLoanClick" />

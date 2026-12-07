@@ -184,7 +184,6 @@ namespace System.Windows.Xps.Serialization { internal static class NamespacePlac
 namespace System.DirectoryServices { internal static class NamespacePlaceholder { } }
 namespace ModernWpf.Controls { internal static class NamespacePlaceholder { } }
 namespace ModernWpf.Controls.Primitives { internal static class NamespacePlaceholder { } }
-namespace Walkabout.Dialogs { internal static class NamespacePlaceholder { } }
 namespace Walkabout.Setup
 {
     /// <summary>Folder permissions for a SQL Server database, which only exists on Windows.</summary>
@@ -221,6 +220,12 @@ namespace Walkabout.Views.Controls
     {
         /// <summary>The results list.</summary>
         public DownloadResults DownloadEventTree { get; } = new DownloadResults();
+
+        /// <summary>The entry the importer wants shown (the last account imported into), or null.</summary>
+        public Walkabout.Importers.DownloadData SelectedEntry { get; private set; }
+
+        /// <summary>Records the entry to show.</summary>
+        public void SelectEntry(Walkabout.Importers.DownloadData entry) => this.SelectedEntry = entry;
     }
 
     /// <summary>Holds the results the importer reports.</summary>
