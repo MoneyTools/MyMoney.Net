@@ -1,0 +1,39 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="MyMoney.App.Dialogs.LoanDialog"
+        Title="Loan" Width="480" SizeToContent="Height" CanResize="False"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
+  <StackPanel Margin="16" Spacing="10">
+    <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="8" ColumnSpacing="12">
+      <TextBlock Text="Name" VerticalAlignment="Center" />
+      <TextBox x:Name="LoanNameBox" Grid.Column="1" />
+      <TextBlock Grid.Row="1" Text="Reference number" VerticalAlignment="Center" />
+      <TextBox x:Name="LoanReferenceBox" Grid.Row="1" Grid.Column="1" />
+      <TextBlock Grid.Row="2" Text="Description" VerticalAlignment="Top" Margin="0,6,0,0" />
+      <TextBox x:Name="LoanDescriptionBox" Grid.Row="2" Grid.Column="1" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="50" MaxLength="255" />
+      <TextBlock Grid.Row="3" Text="Principal category" VerticalAlignment="Center" />
+      <AutoCompleteBox x:Name="LoanPrincipalCategoryBox" Grid.Row="3" Grid.Column="1" FilterMode="Contains" MinimumPrefixLength="0"
+                       PlaceholderText="None" MaxDropDownHeight="300" />
+      <TextBlock Grid.Row="4" Text="Interest category" VerticalAlignment="Center" />
+      <AutoCompleteBox x:Name="LoanInterestCategoryBox" Grid.Row="4" Grid.Column="1" FilterMode="Contains" MinimumPrefixLength="0"
+                       PlaceholderText="None" MaxDropDownHeight="300" />
+      <TextBlock Grid.Row="5" Text="Currency" VerticalAlignment="Center" />
+      <ComboBox x:Name="LoanCurrencyBox" Grid.Row="5" Grid.Column="1" MinWidth="120" MaxDropDownHeight="300" />
+      <TextBlock Grid.Row="6" Text="Web site" VerticalAlignment="Center" />
+      <DockPanel Grid.Row="6" Grid.Column="1">
+        <Button x:Name="LoanWebSiteButton" DockPanel.Dock="Right" Content="&gt;&gt;" Margin="8,0,0,0" Click="OnWebSiteClick"
+                ToolTip.Tip="Open the web site" />
+        <TextBox x:Name="LoanWebSiteBox" />
+      </DockPanel>
+      <TextBlock Grid.Row="7" Text="Closed" VerticalAlignment="Center" />
+      <CheckBox x:Name="LoanClosedBox" Grid.Row="7" Grid.Column="1" />
+    </Grid>
+    <TextBlock x:Name="LoanErrorText" Foreground="IndianRed" TextWrapping="Wrap" IsVisible="False" />
+    <TextBlock Text="The loan's payments are the transactions (and splits) in its principal and interest categories, plus the payments added by hand."
+               TextWrapping="Wrap" Opacity="0.7" FontSize="12" />
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+      <Button Content="OK" IsDefault="True" Click="OnOkClick" MinWidth="80" />
+      <Button Content="Cancel" IsCancel="True" Click="OnCancelClick" MinWidth="80" />
+    </StackPanel>
+  </StackPanel>
+</Window>

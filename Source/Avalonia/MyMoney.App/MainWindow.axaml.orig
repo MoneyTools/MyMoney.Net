@@ -1,0 +1,75 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:views="clr-namespace:MyMoney.App.Views"
+        xmlns:selectors="clr-namespace:MyMoney.App.Selectors"
+        x:Class="MyMoney.App.MainWindow"
+        Title="MyMoney" Width="1280" Height="800">
+  <DockPanel>
+    <Menu DockPanel.Dock="Top">
+      <MenuItem Header="_File">
+        <MenuItem x:Name="MenuOpen" Header="_Open…" Click="OnOpenClick" />
+        <MenuItem x:Name="MenuSave" Header="_Save" Click="OnSaveClick" IsEnabled="False" />
+        <Separator />
+        <MenuItem Header="_Close" Click="OnCloseClick" />
+      </MenuItem>
+      <MenuItem x:Name="MenuView" Header="_View" IsEnabled="False">
+        <MenuItem x:Name="MenuViewSecurities" Header="_Securities" Click="OnViewSecuritiesClick" />
+        <MenuItem x:Name="MenuViewCurrencies" Header="_Currencies" Click="OnViewCurrenciesClick" />
+        <MenuItem x:Name="MenuViewAliases" Header="_Aliases" Click="OnViewAliasesClick" />
+      </MenuItem>
+      <MenuItem x:Name="MenuReports" Header="_Reports" IsEnabled="False">
+        <MenuItem x:Name="MenuReportsNetWorth" Header="_Net Worth" Click="OnReportNetWorthClick" />
+        <Separator />
+        <MenuItem x:Name="MenuReportsInvestment" Header="_Investment Portfolio" Click="OnReportInvestmentClick" />
+        <MenuItem x:Name="MenuReportsTaxReport" Header="Income _Tax Report" Click="OnTaxReportClick" />
+        <MenuItem x:Name="MenuReportsW2Report" Header="W2 and _Other Tax Forms" Click="OnW2ReportClick" />
+        <Separator />
+        <MenuItem x:Name="MenuReportsCashFlow" Header="Cash _Flow" Click="OnReportCashFlowClick" />
+        <MenuItem x:Name="MenuReportsCashFlowForecast" Header="Cash Flo_w Forecast" Click="OnReportCashFlowForecastClick" />
+        <MenuItem x:Name="MenuReportsUnaccepted" Header="_Unaccepted" Click="OnReportUnacceptedClick" />
+        <MenuItem x:Name="MenuFutureBills" Header="Future _Bills" Click="OnReportFutureBillsClick" />
+        <MenuItem x:Name="MenuAccountSummary" Header="_Account Summary" Click="OnReportAccountSummaryClick" />
+        <Separator />
+        <MenuItem x:Name="MenuReportsRetirementPlan" Header="_Retirement Plan" Click="OnReportRetirementPlanClick" />
+      </MenuItem>
+    </Menu>
+    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="8,4" Spacing="8">
+      <Button Content="Open…" Click="OnOpenClick" />
+      <Button x:Name="SaveButton" Content="Save" Click="OnSaveClick" IsEnabled="False" />
+      <TextBlock x:Name="FileText" VerticalAlignment="Center" Margin="8,0,0,0" Opacity="0.7" />
+    </StackPanel>
+    <TextBlock x:Name="StatusText" DockPanel.Dock="Bottom" Margin="8,4" />
+    <Grid ColumnDefinitions="300,4,*">
+      <!-- Sidebar: one section open at a time, as in the WPF app's accordion. -->
+      <Grid x:Name="Sidebar" RowDefinitions="*,Auto,Auto,Auto">
+        <Expander x:Name="AccountsSection" Grid.Row="0" Header="ACCOUNTS" IsExpanded="True"
+                  HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Expanded="OnSectionExpanded">
+          <selectors:AccountsSelector x:Name="Accounts" />
+        </Expander>
+        <Expander x:Name="CategoriesSection" Grid.Row="1" Header="CATEGORIES"
+                  HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Expanded="OnSectionExpanded">
+          <selectors:CategoriesSelector x:Name="Categories" />
+        </Expander>
+        <Expander x:Name="PayeesSection" Grid.Row="2" Header="PAYEES"
+                  HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Expanded="OnSectionExpanded">
+          <selectors:PayeesSelector x:Name="Payees" />
+        </Expander>
+        <Expander x:Name="SecuritiesSection" Grid.Row="3" Header="SECURITIES"
+                  HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Expanded="OnSectionExpanded">
+          <selectors:SecuritiesSelector x:Name="SecuritiesList" />
+        </Expander>
+      </Grid>
+      <GridSplitter Grid.Column="1" ResizeDirection="Columns" />
+      <ContentControl x:Name="ContentArea" Grid.Column="2">
+        <Panel>
+          <views:TransactionsView x:Name="Transactions" />
+          <!-- Reports from the Reports menu: shown in place of the transactions until the sidebar is used again. -->
+          <views:ReportView x:Name="ReportPane" IsVisible="False" />
+          <views:SecuritiesView x:Name="SecuritiesPane" IsVisible="False" />
+          <views:CurrenciesView x:Name="CurrenciesPane" IsVisible="False" />
+          <views:AliasesView x:Name="AliasesPane" IsVisible="False" />
+        </Panel>
+      </ContentControl>
+    </Grid>
+  </DockPanel>
+</Window>

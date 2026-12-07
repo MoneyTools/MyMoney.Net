@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
+using Avalonia.Platform.Storage;
 using MyMoney.App.Reports;
 
 namespace MyMoney.App.Views;
@@ -118,6 +119,39 @@ public partial class ReportView : UserControl
         {
             this.back.Pop()();
             _ = this.RefreshAsync();
+        }
+    }
+
+    /// <summary>Writes the report shown as CSV to <paramref name="path"/>.</summary>
+    public void ExportCsv(string path)
+    {
+        using System.IO.StreamWriter output = new System.IO.StreamWriter(path, false, System.Text.Encoding.UTF8);
+        this.writer?.WriteCsv(output);
+    }
+
+    private async void OnExportClick(object? sender, RoutedEventArgs e)
+    {
+        if (this.writer == null || TopLevel.GetTopLevel(this)?.StorageProvider is not Avalonia.Platform.Storage.IStorageProvider storage)
+        {
+            return;
+        }
+        Avalonia.Platform.Storage.IStorageFile? file = await storage.SaveFilePickerAsync(new Avalonia.Platform.Storage.FilePickerSaveOptions
+        {
+            Title = "Export report",
+            SuggestedFileName = (this.Report?.GetType().Name ?? "Report") + ".csv",
+            DefaultExtension = "csv",
+            FileTypeChoices = [new Avalonia.Platform.Storage.FilePickerFileType("CSV file") { Patterns = ["*.csv"] }],
+        });
+        if (file?.TryGetLocalPath() is string path)
+        {
+            try
+            {
+                this.ExportCsv(path);
+            }
+            catch (Exception ex)
+            {
+                this.ErrorText.Text = "Export failed: " + ex.Message;
+            }
         }
     }
 

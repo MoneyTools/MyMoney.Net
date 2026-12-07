@@ -4,11 +4,16 @@
              x:Class="MyMoney.App.Selectors.CategoriesSelector">
   <DockPanel>
     <TextBox x:Name="FilterBox" DockPanel.Dock="Top" Margin="4" PlaceholderText="Filter categories" TextChanged="OnFilterChanged" />
-    <TreeView x:Name="CategoryTree" SelectionChanged="OnSelectionChanged" DoubleTapped="OnDoubleTapped">
+    <!-- drag a category onto another to move it under it (onto empty space: to the top level); hold Ctrl or Cmd to merge it instead, as in WPF -->
+    <TreeView x:Name="CategoryTree" SelectionChanged="OnSelectionChanged" DoubleTapped="OnDoubleTapped" DragDrop.AllowDrop="True">
       <TreeView.ContextMenu>
         <ContextMenu>
           <MenuItem x:Name="CategoryPropertiesItem" Header="_Properties…" Click="OnPropertiesClick" />
           <MenuItem x:Name="NewCategoryItem" Header="_New category…" Click="OnNewCategoryClick" />
+          <Separator />
+          <MenuItem x:Name="MergeCategoryItem" Header="_Merge into…" Click="OnMergeClick" />
+          <MenuItem x:Name="MoveToTopItem" Header="Move to _top level" Click="OnMoveToTopClick" />
+          <MenuItem x:Name="DeleteCategoryItem" Header="_Delete…" Click="OnDeleteClick" />
         </ContextMenu>
       </TreeView.ContextMenu>
       <TreeView.ItemTemplate>

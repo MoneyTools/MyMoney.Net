@@ -1,0 +1,57 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="MyMoney.App.Views.RentSummaryView">
+  <UserControl.Styles>
+    <Style Selector="TextBlock.caption">
+      <Setter Property="FontSize" Value="24" />
+      <Setter Property="TextAlignment" Value="Right" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="TextBlock.amount">
+      <Setter Property="TextAlignment" Value="Right" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="TextBlock.detail">
+      <Setter Property="Opacity" Value="0.8" />
+    </Style>
+    <Style Selector="TextBlock.income">
+      <Setter Property="Foreground" Value="Green" />
+    </Style>
+    <Style Selector="TextBlock.expense">
+      <Setter Property="Foreground" Value="IndianRed" />
+    </Style>
+  </UserControl.Styles>
+  <DockPanel>
+    <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto,Auto" Margin="10">
+      <TextBlock x:Name="RentBuildingText" FontSize="22" />
+      <TextBlock x:Name="RentPeriodText" Grid.Column="1" FontSize="22" Margin="16,0" />
+      <Button x:Name="RentPaymentsButton" Grid.Column="2" Content="Payments" Click="OnPaymentsClick" VerticalAlignment="Center"
+              ToolTip.Tip="List the incomes and expenses that make these totals" />
+    </Grid>
+    <Grid HorizontalAlignment="Center" VerticalAlignment="Center" ColumnDefinitions="Auto,24,160"
+          RowDefinitions="Auto,40,Auto,Auto,Auto,Auto,Auto,Auto,40,Auto,Auto,Auto" RowSpacing="2">
+      <TextBlock Text="Income" Classes="caption" />
+      <TextBlock x:Name="RentIncomeText" Grid.Column="2" FontSize="24" Classes="amount income" />
+
+      <TextBlock Grid.Row="2" Text="Expense" Classes="caption" />
+      <TextBlock x:Name="RentExpenseText" Grid.Row="2" Grid.Column="2" FontSize="24" Classes="amount expense" />
+      <TextBlock Grid.Row="3" Text="Taxes" Classes="amount detail" />
+      <TextBlock x:Name="RentTaxesText" Grid.Row="3" Grid.Column="2" Classes="amount expense detail" />
+      <TextBlock Grid.Row="4" Text="Repairs" Classes="amount detail" />
+      <TextBlock x:Name="RentRepairsText" Grid.Row="4" Grid.Column="2" Classes="amount expense detail" />
+      <TextBlock Grid.Row="5" Text="Maintenance" Classes="amount detail" />
+      <TextBlock x:Name="RentMaintenanceText" Grid.Row="5" Grid.Column="2" Classes="amount expense detail" />
+      <TextBlock Grid.Row="6" Text="Management" Classes="amount detail" />
+      <TextBlock x:Name="RentManagementText" Grid.Row="6" Grid.Column="2" Classes="amount expense detail" />
+      <TextBlock Grid.Row="7" Text="Mortgage Interest" Classes="amount detail" />
+      <TextBlock x:Name="RentInterestText" Grid.Row="7" Grid.Column="2" Classes="amount expense detail" />
+
+      <TextBlock Grid.Row="9" Text="Profit:" Classes="caption" />
+      <TextBlock x:Name="RentProfitText" Grid.Row="9" Grid.Column="2" FontSize="24" Classes="amount" />
+      <TextBlock x:Name="RentOwner1Text" Grid.Row="10" Classes="amount detail" />
+      <TextBlock x:Name="RentOwner1ProfitText" Grid.Row="10" Grid.Column="2" Classes="amount detail" />
+      <TextBlock x:Name="RentOwner2Text" Grid.Row="11" Classes="amount detail" />
+      <TextBlock x:Name="RentOwner2ProfitText" Grid.Row="11" Grid.Column="2" Classes="amount detail" />
+    </Grid>
+  </DockPanel>
+</UserControl>

@@ -1,0 +1,47 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:data="clr-namespace:Walkabout.Data;assembly=MyMoney.Core"
+             x:Class="MyMoney.App.Selectors.RentalsSelector">
+  <DockPanel>
+    <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="4" Spacing="6">
+      <Button x:Name="NewRentalButton" Content="New rental…" Click="OnNewRentalClick" />
+      <Button x:Name="EditRentalButton" Content="Properties…" Click="OnPropertiesClick" IsEnabled="False" />
+      <Button x:Name="DeleteRentalButton" Content="Delete" Click="OnDeleteClick" IsEnabled="False" />
+    </StackPanel>
+    <TreeView x:Name="RentalTree" SelectionChanged="OnSelectionChanged" DoubleTapped="OnDoubleTapped">
+      <TreeView.ContextMenu>
+        <ContextMenu>
+          <MenuItem x:Name="RentalPropertiesItem" Header="_Properties…" Click="OnPropertiesClick" />
+          <Separator />
+          <MenuItem x:Name="NewRentalItem" Header="_New Rental…" Click="OnNewRentalClick" />
+          <MenuItem x:Name="RefreshRentalsItem" Header="_Refresh" Click="OnRefreshClick" />
+          <Separator />
+          <MenuItem x:Name="DeleteRentalItem" Header="_Delete" Click="OnDeleteClick" />
+        </ContextMenu>
+      </TreeView.ContextMenu>
+      <TreeView.DataTemplates>
+        <TreeDataTemplate DataType="data:RentBuilding" ItemsSource="{Binding Years.Values}">
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <TextBlock Text="{Binding Name}" FontWeight="Bold" />
+            <TextBlock Text="{Binding TotalProfit, StringFormat={}{0:C}}" />
+          </StackPanel>
+        </TreeDataTemplate>
+        <TreeDataTemplate DataType="data:RentalBuildingSingleYear" ItemsSource="{Binding Departments}">
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <TextBlock Text="{Binding Year}" FontWeight="Bold" />
+            <TextBlock Text="{Binding TotalProfit, StringFormat={}{0:C}}" FontWeight="SemiBold" />
+            <TextBlock Text="=" Opacity="0.6" />
+            <TextBlock Text="{Binding TotalIncome, StringFormat={}{0:N2}}" FontSize="11" Opacity="0.8" VerticalAlignment="Center" />
+            <TextBlock Text="{Binding TotalExpense, StringFormat={}{0:N2}}" FontSize="11" Opacity="0.8" VerticalAlignment="Center" />
+          </StackPanel>
+        </TreeDataTemplate>
+        <DataTemplate DataType="data:RentalBuildingSingleYearSingleDepartment">
+          <Grid ColumnDefinitions="100,Auto">
+            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
+            <TextBlock Grid.Column="1" Text="{Binding Total, StringFormat={}{0:C}}" />
+          </Grid>
+        </DataTemplate>
+      </TreeView.DataTemplates>
+    </TreeView>
+  </DockPanel>
+</UserControl>

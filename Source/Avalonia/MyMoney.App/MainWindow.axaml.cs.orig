@@ -1,0 +1,553 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
+using MessageBoxButton = System.Windows.MessageBoxButton;
+using MessageBoxImage = System.Windows.MessageBoxImage;
+using MessageBoxResult = System.Windows.MessageBoxResult;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.VisualTree;
+using Avalonia.Input;
+using Avalonia.Interactivity;
+using Avalonia.Platform.Storage;
+using Walkabout.Data;
+using Walkabout.StockQuotes;
+using Walkabout.Utilities;
+using MoneyData = Walkabout.Data.MyMoney;
+
+namespace MyMoney.App;
+
+/// <summary>
+/// Main window: opens a .mmdb file and shows a sidebar (accounts, categories, payees, securities) and the transactions
+/// of what is picked there, editable. Changes stay in memory until saved.
+/// </summary>
+public partial class MainWindow : Window, IStatusService
+{
+    private MoneyData? money;
+    private SqliteDatabase? database;
+    private bool dirty;
+    private bool closeConfirmed;
+
+    /// <summary>Creates the window, and opens <paramref name="fileToOpen"/> once shown when given.</summary>
+    public MainWindow(string? fileToOpen)
+    {
+        this.InitializeComponent();
+        this.SaveButton.HotKey = new KeyGesture(Key.S, this.CommandModifiers);
+        this.MenuSave.InputGesture = new KeyGesture(Key.S, this.CommandModifiers);
+        this.MenuOpen.InputGesture = new KeyGesture(Key.O, this.CommandModifiers);
+        this.MenuOpen.HotKey = this.MenuOpen.InputGesture;
+        this.WireSidebar();
+        this.Closing += this.OnClosing;
+        if (fileToOpen != null)
+        {
+            this.Opened += async (_, _) => await this.OpenFileAsync(fileToOpen);
+        }
+    }
+
+    /// <summary>Required by the XAML previewer.</summary>
+    public MainWindow() : this(null) { }
+
+    /// <summary>Cmd on macOS, Ctrl elsewhere.</summary>
+    private KeyModifiers CommandModifiers => OperatingSystem.IsMacOS() ? KeyModifiers.Meta : KeyModifiers.Control;
+
+    // ---------------------------------------------------------------- opening
+
+    /// <summary>Lets the user pick a MyMoney database and opens it.</summary>
+    private async void OnOpenClick(object? sender, RoutedEventArgs e)
+    {
+        if (!await this.ConfirmDiscardOrSaveAsync())
+        {
+            return;
+        }
+        IReadOnlyList<IStorageFile> files = await this.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+        {
+            Title = "Open MyMoney database",
+            AllowMultiple = false,
+            FileTypeFilter = [new FilePickerFileType("MyMoney database") { Patterns = ["*.mmdb"] }],
+        });
+        string? path = files.Count > 0 ? files[0].TryGetLocalPath() : null;
+        if (path != null)
+        {
+            await this.OpenFileAsync(path);
+        }
+    }
+
+    /// <summary>Loads <paramref name="path"/> on a background thread, then shows its accounts with fresh balances.</summary>
+    private async Task OpenFileAsync(string path)
+    {
+        this.ShowMessage($"Opening {path}…");
+        try
+        {
+            SqliteDatabase database = new SqliteDatabase { DatabasePath = Path.GetFullPath(path) };
+            MoneyData? loaded = await Task.Run(() =>
+            {
+                database.Create();
+                // upgrading rewrites the file: leave that to an explicit, confirmed action later
+                return database.UpgradeRequired ? null : database.Load(this);
+            });
+            if (loaded == null)
+            {
+                this.ShowMessage("This file uses an older format and needs an upgrade, which this app cannot do yet.");
+                return;
+            }
+            await UpdateBalancesAsync(loaded);
+
+            if (this.money != null)
+            {
+                this.money.Changed -= this.OnMoneyChanged;
+            }
+            this.money = loaded;
+            this.database = database;
+            loaded.Changed += this.OnMoneyChanged;
+            this.SetDirty(false);
+
+            this.FileText.Text = database.DatabasePath;
+            // past prices come from the quote history the WPF app downloads next to the file
+            string quotes = Path.Combine(Path.GetDirectoryName(database.DatabasePath)!, "StockQuotes");
+            this.Transactions.QuoteCache = new StockQuoteCache(loaded, DownloadLog.Load(quotes).Item1);
+            this.Transactions.Money = loaded;
+            this.MenuReports.IsEnabled = true;
+            this.ShowTransactions();
+            this.Accounts.Money = loaded;
+            this.Categories.Money = loaded;
+            this.Payees.Money = loaded;
+            this.SecuritiesList.Money = loaded;
+            this.SecuritiesPane.Money = loaded;
+            this.CurrenciesPane.Money = loaded;
+            this.AliasesPane.Money = loaded;
+            this.MenuView.IsEnabled = true;
+            this.ShowMessage($"{loaded.Accounts.Count} accounts, {loaded.Transactions.Count} transactions");
+        }
+        catch (Exception ex)
+        {
+            this.ShowMessage($"Could not open {path}: {ex.Message}");
+        }
+    }
+
+    /// <summary>Recomputes every account balance, as the WPF app does after loading.</summary>
+    private static async Task UpdateBalancesAsync(MoneyData money)
+    {
+        money.BeginUpdate(money);
+        try
+        {
+            CostBasisCalculator calculator = new CostBasisCalculator(money, DateTime.Now);
+            foreach (Account account in money.Accounts.GetAccounts())
+            {
+                if (account.Type != AccountType.Loan)
+                {
+                    await money.Rebalance(calculator, account);
+                }
+            }
+        }
+        finally
+        {
+            money.EndUpdate();
+        }
+    }
+
+    // ---------------------------------------------------------------- sidebar
+
+    /// <summary>The sidebar sections, top to bottom, with the row each one sits in.</summary>
+    private Expander[] Sections => [this.AccountsSection, this.CategoriesSection, this.PayeesSection, this.SecuritiesSection];
+
+    /// <summary>Keeps one section open at a time and gives it the sidebar's spare height.</summary>
+    private void OnSectionExpanded(object? sender, RoutedEventArgs e)
+    {
+        if (sender is not Expander opened || this.Sections.Any(section => section == null))
+        {
+            return; // still loading the markup
+        }
+        for (int row = 0; row < this.Sections.Length; row++)
+        {
+            Expander section = this.Sections[row];
+            if (section != opened)
+            {
+                section.IsExpanded = false;
+            }
+            this.Sidebar.RowDefinitions[row].Height = section == opened ? GridLength.Star : GridLength.Auto;
+        }
+        // lists are refreshed when shown, so new payees, categories and securities appear
+        if (opened == this.CategoriesSection)
+        {
+            this.Categories.Refresh();
+        }
+        else if (opened == this.PayeesSection)
+        {
+            this.Payees.Refresh();
+        }
+        else if (opened == this.SecuritiesSection)
+        {
+            this.SecuritiesList.Refresh();
+        }
+        else
+        {
+            this.Accounts.Refresh();
+        }
+    }
+
+    private void WireSidebar()
+    {
+        this.Accounts.Selected += account => this.ShowTransactions().ShowAccount(account);
+        this.Categories.Selected += category => this.ShowTransactions().ShowCategory(category);
+        this.Payees.Selected += payee => this.ShowTransactions().ShowPayee(payee);
+        this.SecuritiesList.Selected += security => this.ShowTransactions().ShowSecurity(security);
+        this.Transactions.Message += this.ShowMessage;
+        this.Transactions.SecuritySelected += (_, security) => this.ShowSecurity(security);
+        this.Categories.EditRequested += this.OnEditCategory;
+        this.Payees.RenameRequested += this.OnRenamePayee;
+        this.SecuritiesPane.Message += this.ShowMessage;
+        this.CurrenciesPane.Message += this.ShowMessage;
+        this.AliasesPane.Message += this.ShowMessage;
+        this.SecuritiesPane.ShowTransactions += this.ShowSecurity;
+    }
+
+    /// <summary>Shows the transactions of <paramref name="security"/> (from a link in a report).</summary>
+    private void ShowSecurity(Security security)
+    {
+        this.SecuritiesSection.IsExpanded = true;
+        this.ShowTransactions().ShowSecurity(security);
+    }
+
+    /// <summary>The views that take the content area, one at a time.</summary>
+    private Control[] Panes => [this.Transactions, this.ReportPane, this.SecuritiesPane, this.CurrenciesPane, this.AliasesPane];
+
+    /// <summary>Shows <paramref name="pane"/> in the content area, committing any edit in the one it replaces.</summary>
+    private void ShowPane(Control pane)
+    {
+        this.CommitAll();
+        foreach (Control other in this.Panes)
+        {
+            other.IsVisible = other == pane;
+        }
+        if (pane != this.Transactions)
+        {
+            // nothing stays selected in the sidebar, so picking any item returns to the transactions
+            foreach (SelectingItemsControl list in this.Sidebar.GetVisualDescendants().OfType<SelectingItemsControl>())
+            {
+                list.SelectedItem = null;
+            }
+            foreach (TreeView tree in this.Sidebar.GetVisualDescendants().OfType<TreeView>())
+            {
+                tree.SelectedItem = null;
+            }
+        }
+    }
+
+    /// <summary>Commits the cell being edited in any view.</summary>
+    private void CommitAll()
+    {
+        this.Transactions.CommitEdit();
+        this.SecuritiesPane.CommitEdit();
+        this.CurrenciesPane.CommitEdit();
+        this.AliasesPane.CommitEdit();
+    }
+
+    /// <summary>Puts the transactions back in the content area.</summary>
+    private Views.TransactionsView ShowTransactions()
+    {
+        if (!this.Transactions.IsVisible)
+        {
+            this.ShowPane(this.Transactions);
+        }
+        return this.Transactions;
+    }
+
+    /// <summary>Shows <paramref name="report"/> in place of the transactions.</summary>
+    public Task ShowReportAsync(Reports.Report report)
+    {
+        this.ShowPane(this.ReportPane);
+        report.Navigate += this.OnReportNavigate;
+        return this.ReportPane.ShowAsync(report);
+    }
+
+    /// <summary>Shows a category's properties (or a new one's), then lists the categories again.</summary>
+    private async void OnEditCategory(Category? category)
+    {
+        if (this.money == null)
+        {
+            return;
+        }
+        Category? saved = await Dialogs.CategoryDialog.EditAsync(this.money, category);
+        if (saved != null)
+        {
+            this.Categories.Refresh();
+            this.Categories.SelectedCategory = saved;
+        }
+    }
+
+    /// <summary>Renames a payee (and, optionally, keeps the rename as an alias), then shows the payee it became.</summary>
+    private async void OnRenamePayee(Payee payee)
+    {
+        if (this.money == null)
+        {
+            return;
+        }
+        this.CommitAll();
+        Payee? renamed = await Dialogs.RenamePayeeDialog.RenameAsync(this.money, payee);
+        if (renamed != null)
+        {
+            this.Payees.Refresh();
+            this.Payees.SelectedPayee = renamed; // raises Selected, which shows its transactions
+            this.ShowTransactions().ShowPayee(renamed);
+        }
+    }
+
+    private async void OnReportNetWorthClick(object? sender, RoutedEventArgs e)
+    {
+        if (this.money != null && this.Transactions.QuoteCache != null)
+        {
+            await this.ShowReportAsync(new Reports.NetWorthReport(this.money, this.Transactions.QuoteCache));
+        }
+    }
+
+    private void OnViewCurrenciesClick(object? sender, RoutedEventArgs e)
+    {
+        if (this.money != null)
+        {
+            this.ShowPane(this.CurrenciesPane);
+            this.CurrenciesPane.Refresh();
+        }
+    }
+
+    private void OnViewAliasesClick(object? sender, RoutedEventArgs e)
+    {
+        if (this.money != null)
+        {
+            this.ShowPane(this.AliasesPane);
+            this.AliasesPane.Refresh();
+        }
+    }
+
+    /// <summary>The month the file's fiscal year starts (0 = January), from the settings file the WPF app keeps next to it.</summary>
+    private int FiscalYearStart
+    {
+        get
+        {
+            try
+            {
+                return this.database == null ? 0 : DatabaseSettings.LoadFrom(this.database).FiscalYearStart;
+            }
+            catch (Exception)
+            {
+                return 0; // an unreadable settings file means the calendar year, as for a file without one
+            }
+        }
+    }
+
+    private async void OnTaxReportClick(object? sender, RoutedEventArgs e)
+    {
+        if (this.money != null)
+        {
+            await this.ShowReportAsync(new Reports.TaxReport(this.money, this.FiscalYearStart));
+        }
+    }
+
+    private async void OnW2ReportClick(object? sender, RoutedEventArgs e)
+    {
+        if (this.money != null)
+        {
+            await this.ShowReportAsync(new Reports.W2Report(this.money, this.FiscalYearStart));
+        }
+    }
+
+    private async void OnReportCashFlowClick(object? sender, RoutedEventArgs e)
+    {
+        if (this.money != null)
+        {
+            await this.ShowReportAsync(new Reports.CashFlowReport(this.money, this.FiscalYearStart));
+        }
+    }
+
+    /// <summary>The retirement plan, whose options are kept in the same Reports/RetirementPlanState.xml next to the database as WPF.</summary>
+    private async void OnReportRetirementPlanClick(object? sender, RoutedEventArgs e)
+    {
+        if (this.money != null)
+        {
+            string? path = this.database?.DatabasePath;
+            string? folder = string.IsNullOrEmpty(path) ? null : Path.Combine(Path.GetDirectoryName(path)!, "Reports");
+            await this.ShowReportAsync(new Reports.RetirementPlanReport(this.money, this.Transactions.QuoteCache, Reports.RetirementPlanState.Load(folder)) { StateFolder = folder });
+        }
+    }
+
+    private async void OnReportCashFlowForecastClick(object? sender, RoutedEventArgs e)
+    {
+        if (this.money != null)
+        {
+            await this.ShowReportAsync(new Reports.CashFlowForecastReport(this.money, this.Transactions.QuoteCache));
+        }
+    }
+
+    private async void OnReportUnacceptedClick(object? sender, RoutedEventArgs e)
+    {
+        if (this.money != null)
+        {
+            await this.ShowReportAsync(new Reports.UnacceptedReport(this.money));
+        }
+    }
+
+    private async void OnReportFutureBillsClick(object? sender, RoutedEventArgs e)
+    {
+        if (this.money != null)
+        {
+            await this.ShowReportAsync(new Reports.FutureBillsReport(this.money));
+        }
+    }
+
+    private async void OnReportAccountSummaryClick(object? sender, RoutedEventArgs e)
+    {
+        if (this.money != null)
+        {
+            await this.ShowReportAsync(new Reports.AccountSummaryReport(this.money, this.Transactions.QuoteCache));
+        }
+    }
+
+    private void OnViewSecuritiesClick(object? sender, RoutedEventArgs e)
+    {
+        if (this.money != null)
+        {
+            this.ShowPane(this.SecuritiesPane);
+            this.SecuritiesPane.Refresh();
+        }
+    }
+
+    /// <summary>Shows what a report links to.</summary>
+    private void OnReportNavigate(object? sender, object target)
+    {
+        switch (target)
+        {
+            case Account account:
+                this.AccountsSection.IsExpanded = true;
+                this.ShowTransactions().ShowAccount(account);
+                break;
+            case Transaction transaction when transaction.Account != null:
+                this.AccountsSection.IsExpanded = true;
+                this.ShowTransactions().ShowAccount(transaction.Account, transaction);
+                break;
+            case Category category:
+                this.ShowTransactions().ShowCategory(category);
+                break;
+            case Payee payee:
+                this.ShowTransactions().ShowPayee(payee);
+                break;
+            case Security security:
+                this.ShowSecurity(security);
+                break;
+            case Reports.TransactionList list:
+                this.ShowTransactions().ShowList(list.Caption, list.Transactions);
+                break;
+        }
+    }
+
+    private async void OnReportInvestmentClick(object? sender, RoutedEventArgs e)
+    {
+        if (this.money != null && this.Transactions.QuoteCache != null)
+        {
+            Reports.PortfolioReport report = new Reports.PortfolioReport(this.money, this.Transactions.QuoteCache);
+            report.SecuritySelected += (_, security) => this.ShowSecurity(security);
+            await this.ShowReportAsync(report);
+        }
+    }
+
+    private void OnCloseClick(object? sender, RoutedEventArgs e) => this.Close();
+
+    // ---------------------------------------------------------------- saving
+
+    /// <summary>Marks the file modified for changes that are saved (not balances or other computed values).</summary>
+    private void OnMoneyChanged(object? sender, ChangeEventArgs e)
+    {
+        for (ChangeEventArgs? args = e; args != null; args = args.Next)
+        {
+            if (args.Item is not MoneyData &&
+                args.ChangeType is ChangeType.Changed or ChangeType.Inserted or ChangeType.Deleted)
+            {
+                UiDispatcher.BeginInvoke(new Action(() => this.SetDirty(true)));
+                return;
+            }
+        }
+    }
+
+    private void SetDirty(bool value)
+    {
+        this.dirty = value;
+        this.Title = this.database == null ? "MyMoney"
+            : $"{Path.GetFileName(this.database.DatabasePath)}{(value ? " — Edited" : "")} — MyMoney";
+        this.SaveButton.IsEnabled = value;
+        this.MenuSave.IsEnabled = value;
+    }
+
+    private async void OnSaveClick(object? sender, RoutedEventArgs e) => await this.SaveAsync();
+
+    /// <summary>Writes all changes to the open file. Returns false if saving failed.</summary>
+    private async Task<bool> SaveAsync()
+    {
+        if (this.money == null || this.database == null || !this.dirty)
+        {
+            return true;
+        }
+        this.CommitAll();
+        try
+        {
+            Stopwatch watch = Stopwatch.StartNew();
+            this.money.Save(this.database);
+            this.SetDirty(false);
+            this.ShowMessage($"Saved to {Path.GetFileName(this.database.DatabasePath)} in {watch.ElapsedMilliseconds} ms");
+            return true;
+        }
+        catch (Exception ex)
+        {
+            await MessageDialog.ShowAsync(new MessageRequest(ex.Message, "Error saving data", ex.ToString(), MessageBoxButton.OK, MessageBoxImage.Error));
+            return false;
+        }
+    }
+
+    /// <summary>If there are unsaved changes, asks whether to save them. Returns false if the user cancels.</summary>
+    private async Task<bool> ConfirmDiscardOrSaveAsync()
+    {
+        this.CommitAll();
+        if (!this.dirty)
+        {
+            return true;
+        }
+        MessageBoxResult answer = await MessageDialog.ShowAsync(new MessageRequest(
+            "Do you want to save your changes?", "Save Changes", null, MessageBoxButton.YesNoCancel, MessageBoxImage.Question));
+        return answer switch
+        {
+            MessageBoxResult.Yes => await this.SaveAsync(),
+            MessageBoxResult.No => true,
+            _ => false,
+        };
+    }
+
+    /// <summary>Holds the window open until unsaved changes are saved or discarded.</summary>
+    private async void OnClosing(object? sender, WindowClosingEventArgs e)
+    {
+        if (this.closeConfirmed || !this.dirty)
+        {
+            return;
+        }
+        e.Cancel = true;
+        if (await this.ConfirmDiscardOrSaveAsync())
+        {
+            this.closeConfirmed = true;
+            this.Close();
+        }
+    }
+
+    // ---------------------------------------------------------------- status
+
+    /// <inheritdoc />
+    public void ShowMessage(string text) => UiDispatcher.BeginInvoke(new Action(() => this.StatusText.Text = text));
+
+    /// <inheritdoc />
+    public void ShowOutput(string text) => this.ShowMessage(text);
+
+    /// <inheritdoc />
+    public void ShowProgress(int min, int max, int value) { }
+
+    /// <inheritdoc />
+    public void ShowProgress(string message, int min, int max, int value) => this.ShowMessage(message);
+}

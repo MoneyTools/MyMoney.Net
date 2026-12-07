@@ -1,0 +1,16 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="MyMoney.App.Dialogs.MergeCategoryDialog"
+        Title="Merge Categories" Width="420" SizeToContent="Height" CanResize="False"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
+  <StackPanel Margin="16" Spacing="10">
+    <TextBlock x:Name="StatusText" TextWrapping="Wrap" />
+    <TextBlock Text="Please select the new category to use instead:" TextWrapping="Wrap" />
+    <AutoCompleteBox x:Name="CategoryBox" FilterMode="Contains" MinimumPrefixLength="0" MaxDropDownHeight="300" />
+    <TextBlock x:Name="ErrorText" Foreground="IndianRed" TextWrapping="Wrap" IsVisible="False" />
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+      <Button x:Name="MergeOkButton" Content="OK" IsDefault="True" Click="OnOkClick" MinWidth="80" />
+      <Button Content="Cancel" IsCancel="True" Click="OnCancelClick" MinWidth="80" />
+    </StackPanel>
+  </StackPanel>
+</Window>

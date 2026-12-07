@@ -16,6 +16,8 @@
         <MenuItem x:Name="MenuViewSecurities" Header="_Securities" Click="OnViewSecuritiesClick" />
         <MenuItem x:Name="MenuViewCurrencies" Header="_Currencies" Click="OnViewCurrenciesClick" />
         <MenuItem x:Name="MenuViewAliases" Header="_Aliases" Click="OnViewAliasesClick" />
+        <Separator />
+        <MenuItem x:Name="MenuViewRentals" Header="_Rental Management" ToggleType="CheckBox" Click="OnViewRentalsClick" />
       </MenuItem>
       <MenuItem x:Name="MenuReports" Header="_Reports" IsEnabled="False">
         <MenuItem x:Name="MenuReportsNetWorth" Header="_Net Worth" Click="OnReportNetWorthClick" />
@@ -25,9 +27,12 @@
         <MenuItem x:Name="MenuReportsW2Report" Header="W2 and _Other Tax Forms" Click="OnW2ReportClick" />
         <Separator />
         <MenuItem x:Name="MenuReportsCashFlow" Header="Cash _Flow" Click="OnReportCashFlowClick" />
+        <MenuItem x:Name="MenuReportsCashFlowForecast" Header="Cash Flo_w Forecast" Click="OnReportCashFlowForecastClick" />
         <MenuItem x:Name="MenuReportsUnaccepted" Header="_Unaccepted" Click="OnReportUnacceptedClick" />
         <MenuItem x:Name="MenuFutureBills" Header="Future _Bills" Click="OnReportFutureBillsClick" />
         <MenuItem x:Name="MenuAccountSummary" Header="_Account Summary" Click="OnReportAccountSummaryClick" />
+        <Separator />
+        <MenuItem x:Name="MenuReportsRetirementPlan" Header="_Retirement Plan" Click="OnReportRetirementPlanClick" />
       </MenuItem>
     </Menu>
     <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="8,4" Spacing="8">
@@ -38,7 +43,7 @@
     <TextBlock x:Name="StatusText" DockPanel.Dock="Bottom" Margin="8,4" />
     <Grid ColumnDefinitions="300,4,*">
       <!-- Sidebar: one section open at a time, as in the WPF app's accordion. -->
-      <Grid x:Name="Sidebar" RowDefinitions="*,Auto,Auto,Auto">
+      <Grid x:Name="Sidebar" RowDefinitions="*,Auto,Auto,Auto,Auto">
         <Expander x:Name="AccountsSection" Grid.Row="0" Header="ACCOUNTS" IsExpanded="True"
                   HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Expanded="OnSectionExpanded">
           <selectors:AccountsSelector x:Name="Accounts" />
@@ -55,6 +60,11 @@
                   HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Expanded="OnSectionExpanded">
           <selectors:SecuritiesSelector x:Name="SecuritiesList" />
         </Expander>
+        <!-- Shown when the file's settings turn rental management on (View > Rental Management), as in WPF. -->
+        <Expander x:Name="RentalsSection" Grid.Row="4" Header="RENTALS" IsVisible="False"
+                  HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Expanded="OnSectionExpanded">
+          <selectors:RentalsSelector x:Name="Rentals" />
+        </Expander>
       </Grid>
       <GridSplitter Grid.Column="1" ResizeDirection="Columns" />
       <ContentControl x:Name="ContentArea" Grid.Column="2">
@@ -65,6 +75,9 @@
           <views:SecuritiesView x:Name="SecuritiesPane" IsVisible="False" />
           <views:CurrenciesView x:Name="CurrenciesPane" IsVisible="False" />
           <views:AliasesView x:Name="AliasesPane" IsVisible="False" />
+          <views:LoansView x:Name="LoansPane" IsVisible="False" />
+          <views:RentSummaryView x:Name="RentSummaryPane" IsVisible="False" />
+          <views:RentPaymentsView x:Name="RentPaymentsPane" IsVisible="False" />
         </Panel>
       </ContentControl>
     </Grid>

@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.Platform.Storage;
 using Walkabout.Data;
 using Walkabout.Taxes;
 using MoneyData = Walkabout.Data.MyMoney;
@@ -115,8 +116,45 @@ public sealed class TaxReport : Report
                 Label("Fiscal year:"), years,
                 Label("Consolidate securities by:"), consolidation,
                 Label("Report Type:"), reportType,
+                this.CreateExportTxfButton(),
             },
         };
+    }
+
+    /// <summary>Writes the year's tax information as a TurboTax .txf file, as WPF's Export button does.</summary>
+    public void ExportTxf(string path)
+        => new Walkabout.Importers.TxfExporter(this.Money).Export(path, this.StartDate, this.EndDate, this.InvestmentsOnly, this.ConsolidateOnDateSold);
+
+    private Button CreateExportTxfButton()
+    {
+        Button button = new Button { Name = "ExportTxfButton", Content = "Export TXF…" };
+        ToolTip.SetTip(button, "Export .txf file format for TurboTax");
+        button.Click += async (_, _) =>
+        {
+            if (TopLevel.GetTopLevel(button)?.StorageProvider is not IStorageProvider storage)
+            {
+                return;
+            }
+            IStorageFile? file = await storage.SaveFilePickerAsync(new FilePickerSaveOptions
+            {
+                Title = "Export TXF",
+                SuggestedFileName = $"Taxes{this.StartDate.Year}.txf",
+                DefaultExtension = "txf",
+                FileTypeChoices = [new FilePickerFileType("TXF file") { Patterns = ["*.txf"] }],
+            });
+            if (file?.TryGetLocalPath() is string path)
+            {
+                try
+                {
+                    this.ExportTxf(path);
+                }
+                catch (Exception ex)
+                {
+                    Walkabout.Utilities.MessageBoxEx.Show(ex.Message, "Error Exporting .txf", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Error);
+                }
+            }
+        };
+        return button;
     }
 
     /// <inheritdoc />

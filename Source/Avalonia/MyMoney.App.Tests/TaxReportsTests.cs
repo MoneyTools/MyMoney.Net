@@ -164,6 +164,35 @@ public class TaxReportsTests
     }
 
     [AvaloniaTest]
+    public void TaxReportExportsTxf()
+    {
+        MainWindowDriver app = new MainWindowDriver(this.file.Path);
+        TaxReport report = new TaxReport(app.Money);
+        ReportView pane = app.ShowReport(report);
+        Assert.That(pane.GetVisualDescendants().OfType<Button>().Any(b => b.Name == "ExportTxfButton"), Is.True);
+
+        string path = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".txf");
+        try
+        {
+            report.ExportTxf(path);
+            string[] lines = File.ReadAllLines(path);
+            Assert.That(lines[0], Is.EqualTo("V041"), "the TXF version header");
+            string text = string.Join("\n", lines);
+            // W-2 salary (paycheck splits included), grouped by payer, then its summary record
+            Assert.That(text, Does.Contain("TD\nN460\nC1\nL1\n$4000\nXEmployer\n^"));
+            Assert.That(text, Does.Contain("TS\nN287\nC1\nL1\n$22.34\nPChecking\n^"), "2026 interest only");
+            Assert.That(text, Does.Contain("TD\nN280\nC1\nL1\n$-100\nXRed Cross\n^"));
+            // the short-term MSFT sale: proceeds 1800, cost 1600
+            string bought = new DateTime(2026, 10, 2).ToShortDateString(), sold = new DateTime(2026, 11, 15).ToShortDateString();
+            Assert.That(text, Does.Contain($"TD\nN321\nC1\nL1\nP4 MSFT\nD{bought}\nD{sold}\n$1600\n$1800\n^"));
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [AvaloniaTest]
     public void W2ReportSumsPaycheckSplitsByTaxCategory()
     {
         MainWindowDriver app = new MainWindowDriver(this.file.Path);

@@ -1,0 +1,83 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:data="clr-namespace:Walkabout.Data;assembly=MyMoney.Core"
+             xmlns:views="clr-namespace:MyMoney.App.Views"
+             x:Class="MyMoney.App.Views.LoansView">
+  <UserControl.Resources>
+    <views:ZeroToOpacityConverter x:Key="ZeroToOpacity" />
+  </UserControl.Resources>
+  <DockPanel>
+    <DockPanel DockPanel.Dock="Top" Margin="8,4">
+      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8">
+        <Button x:Name="NewLoanPaymentButton" Content="New payment" Click="OnNewPaymentClick" IsEnabled="False"
+                ToolTip.Tip="Add a payment by hand (payments from transactions come from the loan's principal and interest categories)" />
+        <Button x:Name="DeleteLoanPaymentButton" Content="Delete" Click="OnDeletePaymentClick" IsEnabled="False"
+                ToolTip.Tip="Delete the selected payment added by hand" />
+        <Button x:Name="LoanTransactionButton" Content="Go to transaction" Click="OnGoToTransactionClick" IsEnabled="False"
+                ToolTip.Tip="Show the transaction this payment comes from (F12)" />
+        <Button x:Name="EditLoanButton" Content="Loan properties…" Click="OnEditLoanClick" IsEnabled="False" />
+      </StackPanel>
+      <TextBlock x:Name="LoanCaptionText" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+    </DockPanel>
+    <TextBlock x:Name="LoanHintText" DockPanel.Dock="Bottom" Margin="8,4" Opacity="0.7" TextWrapping="Wrap" />
+    <!--
+      Bindings are Explicit and committed by OnCellEditEnding: the payment writes each value through to its transaction's
+      split or its own record, so values are written once, then principal, interest and balances are recomputed.
+    -->
+    <DataGrid x:Name="LoanGrid" x:DataType="data:LoanPaymentAggregation" CanUserSortColumns="False" GridLinesVisibility="Horizontal"
+              BeginningEdit="OnBeginningEdit" CellEditEnding="OnCellEditEnding" CellEditEnded="OnCellEditEnded"
+              SelectionChanged="OnSelectionChanged" KeyDown="OnGridKeyDown">
+      <DataGrid.Columns>
+        <DataGridTextColumn Header="Date" Width="110" Binding="{Binding Date, StringFormat={}{0:d}, UpdateSourceTrigger=Explicit}" />
+        <DataGridTextColumn Header="Source" Width="2*" MinWidth="150" Binding="{Binding Source, UpdateSourceTrigger=Explicit}" />
+        <DataGridTextColumn Header="Payment" Width="110" Binding="{Binding Payment, StringFormat={}{0:N2}, UpdateSourceTrigger=Explicit}" />
+        <DataGridTemplateColumn Header="Principal" Width="110">
+          <DataGridTemplateColumn.CellTemplate>
+            <DataTemplate x:DataType="data:LoanPaymentAggregation">
+              <TextBlock Text="{Binding Principal, StringFormat={}{0:N2}}" TextAlignment="Right" VerticalAlignment="Center" Margin="12,0"
+                         Opacity="{Binding Principal, Converter={StaticResource ZeroToOpacity}}" />
+            </DataTemplate>
+          </DataGridTemplateColumn.CellTemplate>
+          <DataGridTemplateColumn.CellEditingTemplate>
+            <DataTemplate x:DataType="data:LoanPaymentAggregation">
+              <TextBox Text="{Binding Principal, StringFormat={}{0:N2}, UpdateSourceTrigger=Explicit}" TextAlignment="Right" />
+            </DataTemplate>
+          </DataGridTemplateColumn.CellEditingTemplate>
+        </DataGridTemplateColumn>
+        <DataGridTemplateColumn Header="Interest" Width="110">
+          <DataGridTemplateColumn.CellTemplate>
+            <DataTemplate x:DataType="data:LoanPaymentAggregation">
+              <TextBlock Text="{Binding Interest, StringFormat={}{0:N2}}" TextAlignment="Right" VerticalAlignment="Center" Margin="12,0"
+                         Opacity="{Binding Interest, Converter={StaticResource ZeroToOpacity}}" />
+            </DataTemplate>
+          </DataGridTemplateColumn.CellTemplate>
+          <DataGridTemplateColumn.CellEditingTemplate>
+            <DataTemplate x:DataType="data:LoanPaymentAggregation">
+              <TextBox Text="{Binding Interest, StringFormat={}{0:N2}, UpdateSourceTrigger=Explicit}" TextAlignment="Right" />
+            </DataTemplate>
+          </DataGridTemplateColumn.CellEditingTemplate>
+        </DataGridTemplateColumn>
+        <DataGridTemplateColumn Header="%" Width="90">
+          <DataGridTemplateColumn.CellTemplate>
+            <DataTemplate x:DataType="data:LoanPaymentAggregation">
+              <TextBlock Text="{Binding Percentage, StringFormat={}{0:0.0000}}" TextAlignment="Right" VerticalAlignment="Center" Margin="12,0"
+                         FontStyle="Italic" Opacity="{Binding Percentage, Converter={StaticResource ZeroToOpacity}}" />
+            </DataTemplate>
+          </DataGridTemplateColumn.CellTemplate>
+          <DataGridTemplateColumn.CellEditingTemplate>
+            <DataTemplate x:DataType="data:LoanPaymentAggregation">
+              <TextBox Text="{Binding Percentage, UpdateSourceTrigger=Explicit}" TextAlignment="Right" />
+            </DataTemplate>
+          </DataGridTemplateColumn.CellEditingTemplate>
+        </DataGridTemplateColumn>
+        <DataGridTemplateColumn Header="Balance" Width="130" IsReadOnly="True">
+          <DataGridTemplateColumn.CellTemplate>
+            <DataTemplate x:DataType="data:LoanPaymentAggregation">
+              <TextBlock Text="{Binding Balance, StringFormat={}{0:N2}}" TextAlignment="Right" VerticalAlignment="Center" Margin="12,0" Opacity="0.6" />
+            </DataTemplate>
+          </DataGridTemplateColumn.CellTemplate>
+        </DataGridTemplateColumn>
+      </DataGrid.Columns>
+    </DataGrid>
+  </DockPanel>
+</UserControl>

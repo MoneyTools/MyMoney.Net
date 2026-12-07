@@ -9,7 +9,7 @@ public class ReportsMenuTests
 {
     public static readonly string[] Items =
     [
-        "MenuReportsNetWorth", "MenuReportsInvestment", "MenuReportsTaxReport", "MenuReportsW2Report", "MenuReportsCashFlow",
+        "MenuReportsNetWorth", "MenuReportsInvestment", "MenuReportsTaxReport", "MenuReportsW2Report", "MenuReportsCashFlow", "MenuReportsCashFlowForecast", "MenuReportsRetirementPlan",
         "MenuReportsUnaccepted", "MenuFutureBills", "MenuAccountSummary",
     ];
 

@@ -282,14 +282,36 @@ public class MainWindowTests
     }
 
     [AvaloniaTest]
-    public void LoanAccountsAreViewOnly()
+    public void LoanAccountsShowTheLoansView()
     {
         MainWindowDriver app = new MainWindowDriver(this.file.Path);
         app.SelectAccount("Mortgage");
 
-        Assert.That(app.Grid.IsReadOnly, Is.True);
-        Assert.That(app.IsEnabled("NewButton"), Is.False);
-        Assert.That(app.Status, Does.Contain("Loan accounts are view only"));
+        MyMoney.App.Views.LoansView loans = app.Get<MyMoney.App.Views.LoansView>("LoansPane");
+        Assert.That(loans.IsVisible, Is.True);
+        Assert.That(app.Get<MyMoney.App.Views.TransactionsView>("Transactions").IsVisible, Is.False);
+        Assert.That(loans.Account?.Name, Is.EqualTo("Mortgage"));
+        Assert.That(app.Accounts.SelectedItem, Is.SameAs(app.Account("Mortgage")), "the loan stays picked");
+        Assert.That(app.Status, Is.EqualTo("0 Payments"));
+
+        app.SelectAccount("Checking");
+        Assert.That(loans.IsVisible, Is.False);
+        Assert.That(app.Caption, Is.EqualTo("Checking"));
+    }
+
+    [AvaloniaTest]
+    public void RentalsSectionFollowsTheFilesSettings()
+    {
+        MainWindowDriver app = new MainWindowDriver(this.file.Path);
+        Expander rentals = app.Get<Expander>("RentalsSection");
+        Assert.That(rentals.IsVisible, Is.False);
+
+        app.ClickMenu("MenuViewRentals");
+        Assert.That(rentals.IsVisible && rentals.IsExpanded, Is.True);
+        Assert.That(DatabaseSettings.LoadFrom(new SqliteDatabase { DatabasePath = this.file.Path }).RentalManagement, Is.True, "saved in the file's settings");
+
+        MainWindowDriver reopened = new MainWindowDriver(this.file.Path);
+        Assert.That(reopened.Get<Expander>("RentalsSection").IsVisible, Is.True);
     }
 
     [AvaloniaTest]

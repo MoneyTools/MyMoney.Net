@@ -1,0 +1,51 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="MyMoney.App.Dialogs.RentalDialog"
+        Title="Rental Property" Width="520" SizeToContent="Height" CanResize="False"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
+  <StackPanel Margin="16" Spacing="10">
+    <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="8" ColumnSpacing="12">
+      <TextBlock Text="Name" VerticalAlignment="Center" />
+      <TextBox x:Name="RentalNameBox" Grid.Column="1" />
+      <TextBlock Grid.Row="1" Text="Address" VerticalAlignment="Center" />
+      <TextBox x:Name="RentalAddressBox" Grid.Row="1" Grid.Column="1" />
+      <TextBlock Grid.Row="2" Text="Description" VerticalAlignment="Top" Margin="0,6,0,0" />
+      <TextBox x:Name="RentalNoteBox" Grid.Row="2" Grid.Column="1" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="50" />
+    </Grid>
+    <TabControl x:Name="RentalTabs">
+      <TabItem Header="Owners">
+        <Grid ColumnDefinitions="7*,3*" RowDefinitions="Auto,Auto,Auto" RowSpacing="6" ColumnSpacing="8" Margin="0,8,0,0">
+          <TextBlock Text="Owners" HorizontalAlignment="Center" />
+          <TextBlock Grid.Column="1" Text="Percentage" HorizontalAlignment="Center" />
+          <TextBox x:Name="RentalOwner1Box" Grid.Row="1" />
+          <TextBox x:Name="RentalPercentage1Box" Grid.Row="1" Grid.Column="1" TextAlignment="Right" />
+          <TextBox x:Name="RentalOwner2Box" Grid.Row="2" />
+          <TextBox x:Name="RentalPercentage2Box" Grid.Row="2" Grid.Column="1" TextAlignment="Right" />
+        </Grid>
+      </TabItem>
+      <TabItem Header="Categories">
+        <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="6" ColumnSpacing="12" Margin="0,8,0,0">
+          <TextBlock Text="Income" VerticalAlignment="Center" />
+          <AutoCompleteBox x:Name="RentalIncomeBox" Grid.Column="1" FilterMode="Contains" MinimumPrefixLength="0" PlaceholderText="--N/A--" MaxDropDownHeight="300" />
+          <TextBlock Grid.Row="1" Text="Taxes" VerticalAlignment="Center" />
+          <AutoCompleteBox x:Name="RentalTaxesBox" Grid.Row="1" Grid.Column="1" FilterMode="Contains" MinimumPrefixLength="0" PlaceholderText="--N/A--" MaxDropDownHeight="300" />
+          <TextBlock Grid.Row="2" Text="Interest" VerticalAlignment="Center" />
+          <AutoCompleteBox x:Name="RentalInterestBox" Grid.Row="2" Grid.Column="1" FilterMode="Contains" MinimumPrefixLength="0" PlaceholderText="--N/A--" MaxDropDownHeight="300" />
+          <TextBlock Grid.Row="3" Text="Repairs" VerticalAlignment="Center" />
+          <AutoCompleteBox x:Name="RentalRepairsBox" Grid.Row="3" Grid.Column="1" FilterMode="Contains" MinimumPrefixLength="0" PlaceholderText="--N/A--" MaxDropDownHeight="300" />
+          <TextBlock Grid.Row="4" Text="Maintenance" VerticalAlignment="Center" />
+          <AutoCompleteBox x:Name="RentalMaintenanceBox" Grid.Row="4" Grid.Column="1" FilterMode="Contains" MinimumPrefixLength="0" PlaceholderText="--N/A--" MaxDropDownHeight="300" />
+          <TextBlock Grid.Row="5" Text="Management" VerticalAlignment="Center" />
+          <AutoCompleteBox x:Name="RentalManagementBox" Grid.Row="5" Grid.Column="1" FilterMode="Contains" MinimumPrefixLength="0" PlaceholderText="--N/A--" MaxDropDownHeight="300" />
+        </Grid>
+      </TabItem>
+    </TabControl>
+    <TextBlock x:Name="RentalErrorText" Foreground="IndianRed" TextWrapping="Wrap" IsVisible="False" />
+    <TextBlock Text="The building's incomes and expenses are the transactions (and splits) in these categories and their subcategories."
+               TextWrapping="Wrap" Opacity="0.7" FontSize="12" />
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+      <Button Content="OK" IsDefault="True" Click="OnOkClick" MinWidth="80" />
+      <Button Content="Cancel" IsCancel="True" Click="OnCancelClick" MinWidth="80" />
+    </StackPanel>
+  </StackPanel>
+</Window>

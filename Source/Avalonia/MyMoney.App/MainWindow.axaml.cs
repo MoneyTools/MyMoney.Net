@@ -119,6 +119,10 @@ public partial class MainWindow : Window, IStatusService
             this.SecuritiesPane.Money = loaded;
             this.CurrenciesPane.Money = loaded;
             this.AliasesPane.Money = loaded;
+            this.LoansPane.Money = loaded;
+            this.RentPaymentsPane.Money = loaded;
+            this.Rentals.Money = loaded;
+            this.ShowRentals(this.RentalManagement);
             this.MenuView.IsEnabled = true;
             this.ShowMessage($"{loaded.Accounts.Count} accounts, {loaded.Transactions.Count} transactions");
         }
@@ -152,7 +156,7 @@ public partial class MainWindow : Window, IStatusService
     // ---------------------------------------------------------------- sidebar
 
     /// <summary>The sidebar sections, top to bottom, with the row each one sits in.</summary>
-    private Expander[] Sections => [this.AccountsSection, this.CategoriesSection, this.PayeesSection, this.SecuritiesSection];
+    private Expander[] Sections => [this.AccountsSection, this.CategoriesSection, this.PayeesSection, this.SecuritiesSection, this.RentalsSection];
 
     /// <summary>Keeps one section open at a time and gives it the sidebar's spare height.</summary>
     private void OnSectionExpanded(object? sender, RoutedEventArgs e)
@@ -183,6 +187,10 @@ public partial class MainWindow : Window, IStatusService
         {
             this.SecuritiesList.Refresh();
         }
+        else if (opened == this.RentalsSection)
+        {
+            this.Rentals.Refresh();
+        }
         else
         {
             this.Accounts.Refresh();
@@ -191,18 +199,126 @@ public partial class MainWindow : Window, IStatusService
 
     private void WireSidebar()
     {
-        this.Accounts.Selected += account => this.ShowTransactions().ShowAccount(account);
+        this.Accounts.Selected += this.ShowAccount;
         this.Categories.Selected += category => this.ShowTransactions().ShowCategory(category);
         this.Payees.Selected += payee => this.ShowTransactions().ShowPayee(payee);
         this.SecuritiesList.Selected += security => this.ShowTransactions().ShowSecurity(security);
         this.Transactions.Message += this.ShowMessage;
         this.Transactions.SecuritySelected += (_, security) => this.ShowSecurity(security);
         this.Categories.EditRequested += this.OnEditCategory;
+        this.Categories.Message += this.ShowMessage;
+        this.Categories.CategoriesChanged += () => this.Transactions.Refresh();
         this.Payees.RenameRequested += this.OnRenamePayee;
         this.SecuritiesPane.Message += this.ShowMessage;
         this.CurrenciesPane.Message += this.ShowMessage;
         this.AliasesPane.Message += this.ShowMessage;
         this.SecuritiesPane.ShowTransactions += this.ShowSecurity;
+        this.LoansPane.Message += this.ShowMessage;
+        this.LoansPane.ShowTransaction += this.ShowTransaction;
+        this.LoansPane.AccountChanged += _ => this.Accounts.Refresh();
+        this.Rentals.Selected += this.OnRentalSelected;
+        this.RentSummaryPane.ShowPayments += (building, year) =>
+        {
+            this.ShowPane(this.RentPaymentsPane, fromSidebar: true);
+            this.RentPaymentsPane.Show(building, year, null);
+        };
+        this.RentPaymentsPane.ShowTransaction += this.ShowTransaction;
+    }
+
+    /// <summary>Shows a loan account's payments (as WPF does), any other account's transactions.</summary>
+    private void ShowAccount(Account account)
+    {
+        if (account.Type == AccountType.Loan)
+        {
+            this.ShowPane(this.LoansPane, fromSidebar: true);
+            this.LoansPane.ShowAccount(account);
+        }
+        else
+        {
+            this.ShowTransactions().ShowAccount(account);
+        }
+    }
+
+    /// <summary>Shows <paramref name="transaction"/> in its account (from a loan or rental payment).</summary>
+    private void ShowTransaction(Transaction transaction)
+    {
+        if (transaction.Account != null)
+        {
+            this.AccountsSection.IsExpanded = true;
+            this.ShowTransactions().ShowAccount(transaction.Account, transaction);
+        }
+    }
+
+    /// <summary>A building or a year shows its summary; a year's department, its payments.</summary>
+    private void OnRentalSelected(object item)
+    {
+        switch (item)
+        {
+            case RentBuilding building:
+                this.ShowPane(this.RentSummaryPane, fromSidebar: true);
+                this.RentSummaryPane.ShowBuilding(building);
+                break;
+            case RentalBuildingSingleYear year:
+                this.ShowPane(this.RentSummaryPane, fromSidebar: true);
+                this.RentSummaryPane.ShowYear(year);
+                break;
+            case RentalBuildingSingleYearSingleDepartment department:
+                this.ShowPane(this.RentPaymentsPane, fromSidebar: true);
+                this.RentPaymentsPane.ShowDepartment(department);
+                break;
+        }
+    }
+
+    /// <summary>Whether the open file's settings turn rental management on.</summary>
+    private bool RentalManagement
+    {
+        get
+        {
+            try
+            {
+                return this.database != null && DatabaseSettings.LoadFrom(this.database).RentalManagement;
+            }
+            catch (Exception)
+            {
+                return false; // an unreadable settings file means the default: off
+            }
+        }
+    }
+
+    /// <summary>Shows or hides the RENTALS section, opening the accounts if it was the open one.</summary>
+    private void ShowRentals(bool show)
+    {
+        this.MenuViewRentals.IsChecked = show;
+        if (!show && this.RentalsSection.IsExpanded)
+        {
+            this.AccountsSection.IsExpanded = true;
+        }
+        this.RentalsSection.IsVisible = show;
+    }
+
+    /// <summary>View > Rental Management: turns the RENTALS section on or off, in the file's settings as WPF does.</summary>
+    private async void OnViewRentalsClick(object? sender, RoutedEventArgs e)
+    {
+        if (this.database == null)
+        {
+            return;
+        }
+        bool show = !this.RentalsSection.IsVisible;
+        try
+        {
+            DatabaseSettings settings = DatabaseSettings.LoadFrom(this.database);
+            settings.RentalManagement = show;
+            settings.Save();
+        }
+        catch (Exception ex)
+        {
+            await MessageDialog.ShowAsync(new MessageRequest(ex.Message, "Error saving updated database settings", ex.ToString(), MessageBoxButton.OK, MessageBoxImage.Error));
+        }
+        this.ShowRentals(show);
+        if (show)
+        {
+            this.RentalsSection.IsExpanded = true;
+        }
     }
 
     /// <summary>Shows the transactions of <paramref name="security"/> (from a link in a report).</summary>
@@ -213,17 +329,21 @@ public partial class MainWindow : Window, IStatusService
     }
 
     /// <summary>The views that take the content area, one at a time.</summary>
-    private Control[] Panes => [this.Transactions, this.ReportPane, this.SecuritiesPane, this.CurrenciesPane, this.AliasesPane];
+    private Control[] Panes =>
+        [this.Transactions, this.ReportPane, this.SecuritiesPane, this.CurrenciesPane, this.AliasesPane, this.LoansPane, this.RentSummaryPane, this.RentPaymentsPane];
 
-    /// <summary>Shows <paramref name="pane"/> in the content area, committing any edit in the one it replaces.</summary>
-    private void ShowPane(Control pane)
+    /// <summary>
+    /// Shows <paramref name="pane"/> in the content area, committing any edit in the one it replaces.
+    /// <paramref name="fromSidebar"/>: the pane shows what is picked in the sidebar, which stays selected.
+    /// </summary>
+    private void ShowPane(Control pane, bool fromSidebar = false)
     {
         this.CommitAll();
         foreach (Control other in this.Panes)
         {
             other.IsVisible = other == pane;
         }
-        if (pane != this.Transactions)
+        if (pane != this.Transactions && !fromSidebar)
         {
             // nothing stays selected in the sidebar, so picking any item returns to the transactions
             foreach (SelectingItemsControl list in this.Sidebar.GetVisualDescendants().OfType<SelectingItemsControl>())
@@ -244,6 +364,7 @@ public partial class MainWindow : Window, IStatusService
         this.SecuritiesPane.CommitEdit();
         this.CurrenciesPane.CommitEdit();
         this.AliasesPane.CommitEdit();
+        this.LoansPane.CommitEdit();
     }
 
     /// <summary>Puts the transactions back in the content area.</summary>
@@ -362,6 +483,25 @@ public partial class MainWindow : Window, IStatusService
         }
     }
 
+    /// <summary>The retirement plan, whose options are kept in the same Reports/RetirementPlanState.xml next to the database as WPF.</summary>
+    private async void OnReportRetirementPlanClick(object? sender, RoutedEventArgs e)
+    {
+        if (this.money != null)
+        {
+            string? path = this.database?.DatabasePath;
+            string? folder = string.IsNullOrEmpty(path) ? null : Path.Combine(Path.GetDirectoryName(path)!, "Reports");
+            await this.ShowReportAsync(new Reports.RetirementPlanReport(this.money, this.Transactions.QuoteCache, Reports.RetirementPlanState.Load(folder)) { StateFolder = folder });
+        }
+    }
+
+    private async void OnReportCashFlowForecastClick(object? sender, RoutedEventArgs e)
+    {
+        if (this.money != null)
+        {
+            await this.ShowReportAsync(new Reports.CashFlowForecastReport(this.money, this.Transactions.QuoteCache));
+        }
+    }
+
     private async void OnReportUnacceptedClick(object? sender, RoutedEventArgs e)
     {
         if (this.money != null)
@@ -402,7 +542,7 @@ public partial class MainWindow : Window, IStatusService
         {
             case Account account:
                 this.AccountsSection.IsExpanded = true;
-                this.ShowTransactions().ShowAccount(account);
+                this.ShowAccount(account);
                 break;
             case Transaction transaction when transaction.Account != null:
                 this.AccountsSection.IsExpanded = true;

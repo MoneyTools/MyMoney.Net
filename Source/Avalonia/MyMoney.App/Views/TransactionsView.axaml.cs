@@ -96,13 +96,9 @@ public partial class TransactionsView : UserControl
         this.Account = account;
         this.Subject = null;
         this.CaptionText.Text = account.Name;
-        // WPF shows loans in a separate loans view built from categorized payments: view only until it is ported
+        // loans are shown in the LoansView, built from categorized payments; transactions a loan account holds are view only
         bool readOnly = account.Type == AccountType.Loan;
         this.Show(this.money.Transactions.GetTransactionsFrom(account), readOnly, account.IsInvestmentAccount, acrossAccounts: false, select);
-        if (readOnly)
-        {
-            this.Message?.Invoke("Loan accounts are view only: the loans view is not available yet.");
-        }
     }
 
     /// <summary>Shows <paramref name="transactions"/> (from a report, say) under <paramref name="caption"/>.</summary>

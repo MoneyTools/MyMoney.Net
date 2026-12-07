@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
@@ -306,6 +307,66 @@ public sealed class ReportWriter
         {
             button.IsChecked = false;
         }
+    }
+
+    /// <summary>
+    /// Writes the report as CSV: each heading or paragraph on a line of its own, each table row as a line of cells
+    /// (collapsed rows included; a table nested in a cell follows its row). Charts and swatches are left out.
+    /// </summary>
+    public void WriteCsv(System.IO.TextWriter output)
+    {
+        foreach (Control child in this.root.Children)
+        {
+            if (child is Grid grid)
+            {
+                WriteCsv(output, grid);
+            }
+            else if (child is TextBlock text && !string.IsNullOrEmpty(text.Text))
+            {
+                output.WriteLine(Csv(text.Text));
+            }
+        }
+    }
+
+    private static void WriteCsv(System.IO.TextWriter output, Grid grid)
+    {
+        // cells are the StackPanels the writer adds (row backgrounds are Borders)
+        foreach (IGrouping<int, StackPanel> row in grid.Children.OfType<StackPanel>().GroupBy(Grid.GetRow).OrderBy(g => g.Key))
+        {
+            List<string> fields = [];
+            List<Grid> nestedTables = [];
+            foreach (StackPanel cell in row.OrderBy(Grid.GetColumn))
+            {
+                while (fields.Count < Grid.GetColumn(cell))
+                {
+                    fields.Add(string.Empty);
+                }
+                nestedTables.AddRange(cell.Children.OfType<Grid>());
+                fields.Add(string.Join(" ", cell.Children.OfType<TextBlock>().Select(t => t.Text).Where(t => !string.IsNullOrEmpty(t))));
+                for (int span = 1; span < Grid.GetColumnSpan(cell); span++)
+                {
+                    fields.Add(string.Empty);
+                }
+            }
+            while (fields.Count > 0 && fields[^1].Length == 0)
+            {
+                fields.RemoveAt(fields.Count - 1);
+            }
+            if (fields.Count > 0)
+            {
+                output.WriteLine(string.Join(",", fields.Select(Csv)));
+            }
+            foreach (Grid nested in nestedTables)
+            {
+                WriteCsv(output, nested);
+            }
+        }
+    }
+
+    private static string Csv(string? field)
+    {
+        field ??= string.Empty;
+        return field.IndexOfAny([',', '"', '\n', '\r']) >= 0 ? "\"" + field.Replace("\"", "\"\"") + "\"" : field;
     }
 
     private SelectableTextBlock MakeText(string text, FontStyle style, FontWeight weight, IBrush? foreground)
