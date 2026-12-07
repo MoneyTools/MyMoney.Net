@@ -36,7 +36,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Compile Include="$(WpfSource)Database/*.cs;$(WpfSource)Ofx/*.cs;$(WpfSource)Importers/*.cs;$(WpfSource)StockQuotes/*.cs;$(WpfSource)Taxes/*.cs"
+    <Compile Include="$(WpfSource)Database/*.cs;$(WpfSource)Ofx/*.cs;$(WpfSource)Importers/*.cs;$(WpfSource)StockQuotes/*.cs;$(WpfSource)Taxes/*.cs;$(WpfSource)Attachments/*.cs"
              Exclude="@(UiOnlySource)"
              Link="Linked/%(RecursiveDir)%(Filename)%(Extension)" />
     <Compile Include="@(PortableUtility->'$(WpfSource)Utilities/%(Identity).cs')" Link="Linked/Utilities/%(Filename)%(Extension)" />

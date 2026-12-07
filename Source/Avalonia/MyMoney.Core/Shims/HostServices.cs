@@ -119,6 +119,12 @@ namespace Walkabout.Utilities
         /// <summary>Milliseconds since the system started (wraps around), like Win32 GetTickCount.</summary>
         public static uint TickCount => unchecked((uint)Environment.TickCount);
 
+        /// <summary>
+        /// Same result as the WPF method, which builds a cleaned-up name but returns the original: the name unchanged.
+        /// Attachment and statement folders are named after accounts with it, so both apps must agree on the name.
+        /// </summary>
+        internal static string GetValidFileName(string name) => name;
+
         /// <summary>Plays a sound file. Not supported off Windows yet: does nothing and returns false.</summary>
         public static bool PlaySound(string path, IntPtr module, int flags) => false;
     }

@@ -132,4 +132,31 @@ public class RealFileSmoke
         TestContext.Out.WriteLine($"accounts before={before} after reopen={reopened.Money.Accounts.Count}, smoke account saved={reopened.Money.Accounts.FindAccount("Smoke Test Account") != null}");
         Assert.That(MyMoney.App.Dialogs.Modal.OpenDialogs, Is.Empty);
     }
+
+    /// <summary>
+    /// Merges a second COPY of the real file into a first: identical files, so nothing should change. Any change means
+    /// the "same values" check misses something. Counts and timings only.
+    /// </summary>
+    [AvaloniaTest]
+    public void MergeAnIdenticalCopy()
+    {
+        string path = Environment.GetEnvironmentVariable("REAL_FILE")!;
+        string other = Environment.GetEnvironmentVariable("REAL_FILE_2")!;
+        Assert.That(path + other, Does.Contain("scratchpad"), "only ever on copies");
+        MainWindowDriver app = new MainWindowDriver(path);
+        MainWindowDriver.Settle(1500);
+        bool dirtyAfterOpen = app.Get<Avalonia.Controls.Button>("SaveButton").IsEnabled;
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        MainWindowDriver.AnswerNextDialog("OK");
+        Task<MyMoney.App.Importing.FileImport?> task = app.Window.ImportFilesAsync([other]);
+        MainWindowDriver.WaitUntil(() => task.IsCompleted, 300000);
+        var import = task.Result!;
+        TestContext.Out.WriteLine($"merge: {watch.ElapsedMilliseconds} ms, accounts={import.Results.Count}, merged={import.TransactionCount}, errors={import.Results.Count(r => r.IsError)}, dirty after open={dirtyAfterOpen}");
+        foreach (var r in import.Results.Where(r => r.Added.Count > 0).Take(5))
+        {
+            // which fields differ, never values
+            var t = r.Added[0];
+            TestContext.Out.WriteLine($"changed: split={t.IsSplit} investment={t.Investment != null} transfer={t.Transfer != null} status={t.Status}");
+        }
+    }
 }

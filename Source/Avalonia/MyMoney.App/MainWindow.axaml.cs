@@ -30,6 +30,9 @@ public partial class MainWindow : Window, IStatusService
 {
     private MoneyData? money;
     private SqliteDatabase? database;
+    private Walkabout.Attachments.AttachmentManager? attachments;
+    private Walkabout.Attachments.StatementManager? statements;
+    private readonly Dictionary<Account, string> accountNames = [];
     private bool dirty;
     private bool closeConfirmed;
 
@@ -43,6 +46,7 @@ public partial class MainWindow : Window, IStatusService
         this.MenuOpen.HotKey = this.MenuOpen.InputGesture;
         this.WireSidebar();
         this.Closing += this.OnClosing;
+        this.Closed += (_, _) => this.attachments?.Stop();
         if (fileToOpen != null)
         {
             this.Opened += async (_, _) => await this.OpenFileAsync(fileToOpen);
@@ -100,10 +104,12 @@ public partial class MainWindow : Window, IStatusService
             if (this.money != null)
             {
                 this.money.Changed -= this.OnMoneyChanged;
+                this.money.Accounts.Changed -= this.OnAccountsChanged;
             }
             this.money = loaded;
             this.database = database;
             loaded.Changed += this.OnMoneyChanged;
+            this.StartAttachments(loaded, database.DatabasePath);
             this.SetDirty(false);
 
             this.FileText.Text = database.DatabasePath;
@@ -133,6 +139,59 @@ public partial class MainWindow : Window, IStatusService
         catch (Exception ex)
         {
             this.ShowMessage($"Could not open {path}: {ex.Message}");
+        }
+    }
+
+    /// <summary>The attachment folder WPF keeps next to <paramref name="databasePath"/>: <c>&lt;name&gt;.Attachments</c>.</summary>
+    public static string AttachmentFolder(string databasePath) =>
+        Path.Combine(Path.GetDirectoryName(databasePath)!, Path.GetFileNameWithoutExtension(databasePath) + ".Attachments");
+
+    /// <summary>The statements folder WPF keeps next to <paramref name="databasePath"/>: <c>&lt;name&gt;.Statements</c>.</summary>
+    public static string StatementsFolder(string databasePath) =>
+        Path.Combine(Path.GetDirectoryName(databasePath)!, Path.GetFileNameWithoutExtension(databasePath) + ".Statements");
+
+    /// <summary>
+    /// Keeps the files WPF keeps beside the database in step with the data, as WPF does while a file is open: the
+    /// attachment manager (attachments follow a renamed account and go with deleted transactions; the attachment
+    /// flags are refreshed from the folder) and, for statements, the folder of a renamed account. Unlike WPF, opening
+    /// a file creates neither folder.
+    /// </summary>
+    private void StartAttachments(MoneyData loaded, string databasePath)
+    {
+        this.attachments?.Stop();
+        this.attachments = new Walkabout.Attachments.AttachmentManager(loaded) { AttachmentDirectory = AttachmentFolder(databasePath) };
+        this.attachments.Start();
+        this.statements = new Walkabout.Attachments.StatementManager(loaded) { StatementsDirectory = StatementsFolder(databasePath) };
+        this.accountNames.Clear();
+        foreach (Account a in loaded.Accounts.GetAccounts())
+        {
+            this.accountNames[a] = a.Name;
+        }
+        loaded.Accounts.Changed += this.OnAccountsChanged;
+    }
+
+    /// <summary>A renamed account's statements folder takes the new name (WPF's StatementManager.OnRenameAccountFolder).</summary>
+    private void OnAccountsChanged(object? sender, ChangeEventArgs args)
+    {
+        for (ChangeEventArgs? e = args; e != null; e = e.Next)
+        {
+            if (e.Item is not Account a)
+            {
+                continue;
+            }
+            if (e.ChangeType == ChangeType.Changed && e.Name == "Name"
+                && this.accountNames.TryGetValue(a, out string? oldName) && oldName != a.Name)
+            {
+                try
+                {
+                    this.statements?.OnRenameAccountFolder(a, oldName);
+                }
+                catch (Exception ex)
+                {
+                    this.ShowMessage($"Could not rename the statements folder of {a.Name}: {ex.Message}");
+                }
+            }
+            this.accountNames[a] = a.Name;
         }
     }
 
@@ -658,10 +717,11 @@ public partial class MainWindow : Window, IStatusService
             AllowMultiple = true,
             FileTypeFilter =
             [
-                new FilePickerFileType("Bank downloads and exports") { Patterns = ["*.ofx", "*.qfx", "*.qif", "*.csv", "*.xml"] },
+                new FilePickerFileType("Bank downloads and exports") { Patterns = ["*.ofx", "*.qfx", "*.qif", "*.csv", "*.xml", "*.mmdb"] },
                 new FilePickerFileType("OFX files") { Patterns = ["*.ofx", "*.qfx"] },
                 new FilePickerFileType("QIF files") { Patterns = ["*.qif"] },
                 new FilePickerFileType("CSV files") { Patterns = ["*.csv"] },
+                new FilePickerFileType("MyMoney databases (merge)") { Patterns = ["*.mmdb", "*.db"] },
                 new FilePickerFileType("MyMoney XML files") { Patterns = ["*.xml"] },
                 FilePickerFileTypes.All,
             ],
@@ -686,14 +746,17 @@ public partial class MainWindow : Window, IStatusService
         }
         this.CommitAll();
         this.ShowMessage("Importing…");
-        Importing.FileImport import = new Importing.FileImport(this.money, pickAccount, this.DatabaseFolder, this.Transactions.QuoteCache);
+        Importing.FileImport import = new Importing.FileImport(this.money, pickAccount, this.DatabaseFolder, this.Transactions.QuoteCache)
+        {
+            AttachmentFolder = this.database != null ? AttachmentFolder(this.database.DatabasePath) : null,
+        };
         await import.ImportAsync(paths);
 
         this.Accounts.Refresh();
         this.Payees.Refresh();
         this.Categories.Refresh();
         this.SecuritiesList.Refresh();
-        bool showResults = paths.Any(p => Path.GetExtension(p).ToLowerInvariant() is ".ofx" or ".qfx" or ".csv")
+        bool showResults = paths.Any(p => Path.GetExtension(p).ToLowerInvariant() is ".ofx" or ".qfx" or ".csv" or ".mmdb" or ".db")
             || import.Results.Any(r => r.IsError || r.Error != null);
         if (showResults)
         {

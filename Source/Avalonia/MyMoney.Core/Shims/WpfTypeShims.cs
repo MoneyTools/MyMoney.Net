@@ -194,22 +194,6 @@ namespace Walkabout.Setup
             => throw new System.PlatformNotSupportedException("SQL Server databases are only supported on Windows.");
     }
 }
-namespace Walkabout.Attachments
-{
-    using Walkabout.Data;
-
-    /// <summary>
-    /// Stand-in for the WPF attachment manager. The XML importer names it only on a "cut" path it never takes
-    /// (its action is always "copy"), so reaching it is a bug.
-    /// </summary>
-    public class AttachmentManager
-    {
-        /// <summary>Not supported in the portable core.</summary>
-        public void MoveAttachments(Transaction transaction, Account newAccount) =>
-            throw new System.NotSupportedException("Moving attachments is not supported here");
-    }
-}
-
 namespace Walkabout.Views.Controls
 {
     /// <summary>

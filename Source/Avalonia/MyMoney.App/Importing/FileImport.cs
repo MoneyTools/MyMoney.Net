@@ -19,7 +19,7 @@ namespace MyMoney.App.Importing;
 /// <summary>
 /// File > Import: brings QIF, OFX/QFX, CSV and MyMoney XML files into the open file with the WPF app's importers,
 /// and collects what happened to each file and account in <see cref="Results"/> (shown in the download pane, as in
-/// WPF). Merging another .mmdb is not ported yet.
+/// WPF). Merging another .mmdb file (<see cref="MergeMoneyFileAsync"/>) is a separate step, as WPF asks first.
 /// </summary>
 public sealed class FileImport
 {
@@ -29,7 +29,7 @@ public sealed class FileImport
     private readonly StockQuoteCache? quoteCache;
 
     /// <summary>The extensions <see cref="ImportAsync"/> accepts, lower case with the dot.</summary>
-    public static IReadOnlyList<string> Extensions { get; } = [".qif", ".ofx", ".qfx", ".csv", ".xml"];
+    public static IReadOnlyList<string> Extensions { get; } = [".qif", ".ofx", ".qfx", ".csv", ".xml", ".mmdb", ".db"];
 
     /// <summary>
     /// Imports into <paramref name="money"/>. <paramref name="pickAccount"/> asks which account a file goes into (the
@@ -46,6 +46,12 @@ public sealed class FileImport
         this.quoteCache = quoteCache;
     }
 
+    /// <summary>
+    /// Where this file's attachments are (WPF's <c>&lt;name&gt;.Attachments</c> folder next to it), for the attachments
+    /// of merged transactions; null to skip them.
+    /// </summary>
+    public string? AttachmentFolder { get; init; }
+
     /// <summary>One entry per file or account imported, with its count, message or error.</summary>
     public List<DownloadData> Results { get; } = [];
 
@@ -57,14 +63,15 @@ public sealed class FileImport
 
     /// <summary>
     /// Imports <paramref name="files"/>: QIF files one at a time (each asks for its account; cancelling stops the QIF
-    /// files), then the OFX/QFX files, then the CSV files, then the XML files, in the order given within each kind.
+    /// files), then the OFX/QFX files, then the CSV files, then the XML files, then other MyMoney databases (merged
+    /// after one warning, as in WPF), in the order given within each kind.
     /// </summary>
     public async Task ImportAsync(IEnumerable<string> files)
     {
         List<string> list = files.ToList();
         foreach (string file in list.Where(f => !Extensions.Contains(Extension(f))))
         {
-            this.Results.Add(Error(file, $"Unrecognized file extension {Extension(file)}, expecting .qif, .ofx, .qfx, .csv or .xml"));
+            this.Results.Add(Error(file, $"Unrecognized file extension {Extension(file)}, expecting .qif, .ofx, .qfx, .csv, .xml or .mmdb"));
         }
         foreach (string file in list.Where(f => Extension(f) == ".qif"))
         {
@@ -84,6 +91,14 @@ public sealed class FileImport
         foreach (string file in list.Where(f => Extension(f) == ".xml"))
         {
             this.ImportXml(file);
+        }
+        List<string> databases = list.Where(f => Extension(f) is ".mmdb" or ".db").ToList();
+        if (databases.Count > 0 && await ConfirmMergeAsync())
+        {
+            foreach (string file in databases)
+            {
+                await this.MergeMoneyFileAsync(file);
+            }
         }
     }
 
@@ -293,6 +308,211 @@ public sealed class FileImport
         {
             return false;
         }
+    }
+
+    /// <summary>WPF's warning before merging databases; true to go on.</summary>
+    private static async Task<bool> ConfirmMergeAsync() =>
+        await MessageDialog.ShowAsync(new Walkabout.Utilities.MessageRequest(
+            "Merging money databases only works if both started with the same state and you just want to merge the deltas.  Do you want to continue?",
+            "Merge Warning", null, System.Windows.MessageBoxButton.OKCancel, System.Windows.MessageBoxImage.Hand)) == System.Windows.MessageBoxResult.OK;
+
+    /// <summary>
+    /// Merges another MyMoney database into this one, as WPF's MoneyFileImportDialog does: for each open account of
+    /// that file, a transaction with the same id here takes its changes, and any other transaction is added to the
+    /// account of the same name. Their attachments come along; statements do not yet (reported in the results).
+    /// It only makes sense when both files started from the same state, which the caller asks first.
+    /// </summary>
+    public async Task MergeMoneyFileAsync(string file)
+    {
+        string path = Path.GetFullPath(file);
+        MoneyData other;
+        try
+        {
+            other = await Task.Run(() =>
+            {
+                SqliteDatabase database = new SqliteDatabase { DatabasePath = path };
+                database.Create();
+                if (database.UpgradeRequired)
+                {
+                    throw new InvalidOperationException("This file uses an older format and needs an upgrade, which this app cannot do yet.");
+                }
+                return database.Load(new QuietStatus());
+            });
+        }
+        catch (Exception ex)
+        {
+            this.Results.Add(Error(file, "Error: " + ex.Message, ex));
+            return;
+        }
+
+        string otherAttachments = MainWindow.AttachmentFolder(path);
+        Walkabout.Attachments.AttachmentManager? from = Directory.Exists(otherAttachments)
+            ? new Walkabout.Attachments.AttachmentManager(other) { AttachmentDirectory = otherAttachments }
+            : null;
+        Walkabout.Attachments.AttachmentManager? to = this.AttachmentFolder != null
+            ? new Walkabout.Attachments.AttachmentManager(this.money) { AttachmentDirectory = this.AttachmentFolder }
+            : null;
+
+        foreach (Account account in other.Accounts.GetAccounts().Where(a => !a.IsClosed).ToList())
+        {
+            this.MergeAccount(other, account, from, to);
+        }
+        if (Directory.Exists(MainWindow.StatementsFolder(path)))
+        {
+            this.Results.Add(new DownloadData(null, Path.GetFileName(file), "Statements were not merged: not supported here yet") { IsError = true });
+        }
+    }
+
+    /// <summary>Merges one account's transactions (WPF's MoneyFileImportDialog.ImportAccount).</summary>
+    private void MergeAccount(MoneyData other, Account account, Walkabout.Attachments.AttachmentManager? from, Walkabout.Attachments.AttachmentManager? to)
+    {
+        IList<Transaction> transactions = other.Transactions.GetTransactionsFrom(account);
+        List<string> errors = [];
+        List<Transaction> added = [];
+        int modified = 0;
+
+        void CopyAttachments(Transaction source, Transaction target)
+        {
+            if (from != null && to != null)
+            {
+                List<string> files = from.GetAttachments(source);
+                // WPF passes the other file's transaction here, so the copies are named after its id; these go to
+                // the transaction that was actually updated or added
+                to.ImportAttachments(target, files);
+            }
+        }
+
+        this.money.BeginUpdate(this);
+        try
+        {
+            List<Transaction> newTransactions = [];
+            foreach (Transaction t in transactions)
+            {
+                try
+                {
+                    Transaction u = this.money.Transactions.FindTransactionById(t.Id);
+                    if (u == null)
+                    {
+                        newTransactions.Add(t);
+                    }
+                    else if (!SameValues(u, t) && (MergeKeepingMemo(u, t) | u.Amount != t.Amount))
+                    {
+                        // WPF copies the amount only when Merge reports another change; an amount alone counts here
+                        modified++;
+                        added.Add(u);
+                        u.Amount = t.Amount; // make the amounts the same
+                        CopyAttachments(t, u);
+                    }
+                }
+                catch (Exception ex)
+                {
+                    errors.Add(ex.Message);
+                }
+            }
+            // last, so new ids don't get confused with the ones being matched
+            foreach (Transaction t in newTransactions)
+            {
+                try
+                {
+                    Account target = this.money.Accounts.FindAccount(t.AccountName)
+                        ?? throw new InvalidOperationException("Cannot import transaction to missing account: " + t.AccountName);
+                    Transaction u = this.money.Transactions.NewTransaction(target);
+                    MergeKeepingMemo(u, t);
+                    modified++;
+                    added.Add(u);
+                    this.money.Transactions.Add(u);
+                    u.Amount = t.Amount;
+                    CopyAttachments(t, u);
+                }
+                catch (Exception ex)
+                {
+                    errors.Add(ex.Message);
+                }
+            }
+        }
+        finally
+        {
+            this.money.EndUpdate();
+        }
+
+        Account? mine = this.money.Accounts.FindAccount(account.Name);
+        DownloadData entry = mine != null
+            ? new DownloadData(null, mine, modified > 0 ? $"Merged {modified} transactions" : null)
+            : new DownloadData(null, account.Name, modified > 0 ? $"Merged {modified} transactions" : "No account with this name here");
+        foreach (Transaction t in added)
+        {
+            entry.AddItem(t);
+        }
+        if (errors.Count > 0)
+        {
+            entry.IsError = true;
+            entry.Message = string.Join(Environment.NewLine, errors.Distinct());
+        }
+        entry.Success = errors.Count == 0;
+        this.Results.Add(entry);
+        this.TransactionCount += modified;
+        if (modified > 0 && mine != null)
+        {
+            this.LastAccount = mine;
+            _ = this.money.Rebalance(mine);
+        }
+    }
+
+    /// <summary>
+    /// Whether <paramref name="mine"/> already has <paramref name="theirs"/>'s values. Such a transaction is left alone:
+    /// the core's Merge would still stamp it (MergeDate, OriginalPayee) and could rewrite its memo.
+    /// </summary>
+    private static bool SameValues(Transaction mine, Transaction theirs) =>
+        mine.Date == theirs.Date && mine.Amount == theirs.Amount && mine.SalesTax == theirs.SalesTax
+        && mine.PayeeName == theirs.PayeeName && mine.CategoryName == theirs.CategoryName
+        && (mine.Memo ?? string.Empty) == (theirs.Memo ?? string.Empty) && (mine.Number ?? string.Empty) == (theirs.Number ?? string.Empty)
+        && mine.Status == theirs.Status && mine.Unaccepted == theirs.Unaccepted && (mine.FITID ?? string.Empty) == (theirs.FITID ?? string.Empty)
+        && mine.IsSplit == theirs.IsSplit && (!mine.IsSplit || SameSplits(mine.Splits, theirs.Splits))
+        && (mine.Transfer?.Transaction.Account.Name) == (theirs.Transfer?.Transaction.Account.Name)
+        && SameInvestment(mine.Investment, theirs.Investment);
+
+    /// <summary>Whether both have the same splits (matched by id, as the core's Merge matches them).</summary>
+    private static bool SameSplits(Splits mine, Splits theirs)
+    {
+        List<Split> a = mine.GetSplits().ToList();
+        List<Split> b = theirs.GetSplits().ToList();
+        return a.Count == b.Count && b.All(o => mine.FindSplit(o.Id) is Split s
+            && s.Amount == o.Amount && s.CategoryName == o.CategoryName && s.PayeeName == o.PayeeName
+            && (s.Memo ?? string.Empty) == (o.Memo ?? string.Empty)
+            && (s.Transfer?.Transaction.AccountName) == (o.Transfer?.Transaction.AccountName));
+    }
+
+    private static bool SameInvestment(Investment? mine, Investment? theirs) =>
+        mine == null || theirs == null
+            ? mine == null && theirs == null
+            : mine.Security?.Name == theirs.Security?.Name && mine.Type == theirs.Type && mine.TradeType == theirs.TradeType
+              && mine.Units == theirs.Units && mine.UnitPrice == theirs.UnitPrice && mine.Commission == theirs.Commission
+              && mine.Fees == theirs.Fees && mine.Load == theirs.Load && mine.Taxes == theirs.Taxes
+              && mine.TaxExempt == theirs.TaxExempt && mine.Withholding == theirs.Withholding;
+
+    /// <summary>
+    /// The core's Transaction.Merge, without one of its side effects: when the memo here is empty it compares payees
+    /// by reference, and a payee from another file never matches, so the payee's name becomes the memo. When the
+    /// other file has no memo either, the memo stays empty here. Returns what Merge returns.
+    /// </summary>
+    private static bool MergeKeepingMemo(Transaction mine, Transaction theirs)
+    {
+        bool hadNoMemo = string.IsNullOrEmpty(mine.Memo);
+        bool changed = mine.Merge(theirs);
+        if (hadNoMemo && string.IsNullOrEmpty(theirs.Memo) && !string.IsNullOrEmpty(mine.Memo) && mine.Memo == theirs.PayeeName)
+        {
+            mine.Memo = null;
+        }
+        return changed;
+    }
+
+    /// <summary>Progress from loading the other file: not shown.</summary>
+    private sealed class QuietStatus : IStatusService
+    {
+        public void ShowOutput(string text) { }
+        public void ShowMessage(string text) { }
+        public void ShowProgress(int min, int max, int value) { }
+        public void ShowProgress(string message, int min, int max, int value) { }
     }
 
     /// <summary>Imports a MyMoney XML file (accounts and transactions, as exported by the WPF app).</summary>
