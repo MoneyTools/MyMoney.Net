@@ -11,7 +11,7 @@
       <Button x:Name="ExpandAllButton" Content="Expand all" Click="OnExpandAllClick" />
       <Button x:Name="CollapseAllButton" Content="Collapse all" Click="OnCollapseAllClick" />
       <Button x:Name="ExportButton" Content="Export…" Click="OnExportClick" ToolTip.Tip="Save the report's tables as a CSV file" />
-      <TextBlock x:Name="ErrorText" Foreground="IndianRed" VerticalAlignment="Center" />
+      <TextBlock x:Name="ErrorText" Classes="error" VerticalAlignment="Center" />
     </StackPanel>
     <ScrollViewer x:Name="ReportScroller" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" />
   </DockPanel>

@@ -267,7 +267,7 @@ public sealed class W2Report : Report
         TextBlock link = new TextBlock
         {
             Text = number,
-            Foreground = ReportWriter.HyperlinkBrush,
+            Classes = { ReportWriter.LinkClass },
             Background = Brushes.Transparent,
             HorizontalAlignment = HorizontalAlignment.Right,
             TextAlignment = TextAlignment.Right,

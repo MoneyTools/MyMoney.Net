@@ -11,7 +11,7 @@
       <TextBlock Grid.Row="1" Text="To category:" VerticalAlignment="Center" HorizontalAlignment="Right" />
       <AutoCompleteBox x:Name="ToCategoryBox" Grid.Row="1" Grid.Column="1" FilterMode="Contains" MinimumPrefixLength="0" MaxDropDownHeight="300" />
     </Grid>
-    <TextBlock x:Name="RecategorizeErrorText" Foreground="IndianRed" TextWrapping="Wrap" IsVisible="False" />
+    <TextBlock x:Name="RecategorizeErrorText" Classes="error" TextWrapping="Wrap" IsVisible="False" />
     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
       <Button x:Name="RecategorizeOkButton" Content="_OK" IsDefault="True" Click="OnOkClick" MinWidth="80" />
       <Button Content="_Cancel" IsCancel="True" Click="OnCancelClick" MinWidth="80" />

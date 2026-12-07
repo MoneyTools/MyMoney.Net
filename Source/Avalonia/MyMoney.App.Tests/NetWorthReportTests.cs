@@ -213,7 +213,7 @@ public class NetWorthReportTests
 
     private static void ClickLink(MainWindowDriver app, ReportView pane, string text, bool wait = true)
     {
-        TextBlock link = pane.GetVisualDescendants().OfType<TextBlock>().First(t => t.Text == text && t.Foreground == ReportWriter.HyperlinkBrush);
+        TextBlock link = pane.GetVisualDescendants().OfType<TextBlock>().First(t => t.Text == text && ReportWriter.IsLink(t));
         Click(app, link, new Point(link.Bounds.Width / 2, link.Bounds.Height / 2));
         if (wait)
         {

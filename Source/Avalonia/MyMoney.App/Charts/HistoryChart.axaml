@@ -8,7 +8,7 @@
     </ContextMenu>
   </UserControl.ContextMenu>
   <Grid Margin="5,10,10,5">
-    <charts:BarChart x:Name="Chart" Foreground="#767676" />
+    <charts:BarChart x:Name="Chart" Foreground="{DynamicResource ChartTextBrush}" />
     <ComboBox x:Name="HistoryRangeCombo" HorizontalAlignment="Right" VerticalAlignment="Top" />
   </Grid>
 </UserControl>

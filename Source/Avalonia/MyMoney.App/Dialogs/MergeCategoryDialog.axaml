@@ -7,7 +7,7 @@
     <TextBlock x:Name="StatusText" TextWrapping="Wrap" />
     <TextBlock Text="Please select the new category to use instead:" TextWrapping="Wrap" />
     <AutoCompleteBox x:Name="CategoryBox" FilterMode="Contains" MinimumPrefixLength="0" MaxDropDownHeight="300" />
-    <TextBlock x:Name="ErrorText" Foreground="IndianRed" TextWrapping="Wrap" IsVisible="False" />
+    <TextBlock x:Name="ErrorText" Classes="error" TextWrapping="Wrap" IsVisible="False" />
     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
       <Button x:Name="MergeOkButton" Content="OK" IsDefault="True" Click="OnOkClick" MinWidth="80" />
       <Button Content="Cancel" IsCancel="True" Click="OnCancelClick" MinWidth="80" />

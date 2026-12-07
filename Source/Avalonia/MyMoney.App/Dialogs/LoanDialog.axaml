@@ -28,7 +28,7 @@
       <TextBlock Grid.Row="7" Text="Closed" VerticalAlignment="Center" />
       <CheckBox x:Name="LoanClosedBox" Grid.Row="7" Grid.Column="1" />
     </Grid>
-    <TextBlock x:Name="LoanErrorText" Foreground="IndianRed" TextWrapping="Wrap" IsVisible="False" />
+    <TextBlock x:Name="LoanErrorText" Classes="error" TextWrapping="Wrap" IsVisible="False" />
     <TextBlock Text="The loan's payments are the transactions (and splits) in its principal and interest categories, plus the payments added by hand."
                TextWrapping="Wrap" Opacity="0.7" FontSize="12" />
     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">

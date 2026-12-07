@@ -291,18 +291,11 @@ public partial class BalancePanel : UserControl
         this.SetColor(this.DeltaText, delta);
     }
 
+    /// <summary>Green for zero or more, the theme's red below (style classes, so a theme switch recolors them).</summary>
     private void SetColor(Control control, decimal value)
     {
-        IBrush brush = value >= 0 ? Brushes.ForestGreen : Brushes.IndianRed;
-        switch (control)
-        {
-            case TextBlock text:
-                text.Foreground = brush;
-                break;
-            case TextBox box:
-                box.Foreground = brush;
-                break;
-        }
+        control.Classes.Set("success", value >= 0);
+        control.Classes.Set("negative", value < 0);
     }
 
     /// <summary>Adds, updates or (when it was added here) removes the interest transaction for the amount typed.</summary>

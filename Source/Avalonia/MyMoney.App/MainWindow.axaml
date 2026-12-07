@@ -33,15 +33,18 @@
           <MenuItem x:Name="MenuResetCategoryFrequencies" Header="Reset all category frequencies" Click="OnResetCategoryFrequenciesClick" />
         </MenuItem>
       </MenuItem>
-      <MenuItem x:Name="MenuView" Header="_View" IsEnabled="False">
+      <MenuItem x:Name="MenuView" Header="_View">
         <MenuItem x:Name="MenuViewBack" Header="_Back" InputGesture="Alt+Left" Click="OnBackClick" IsEnabled="False" />
         <MenuItem x:Name="MenuViewForward" Header="_Forward" InputGesture="Alt+Right" Click="OnForwardClick" IsEnabled="False" />
         <Separator />
-        <MenuItem x:Name="MenuViewSecurities" Header="_Securities" Click="OnViewSecuritiesClick" />
-        <MenuItem x:Name="MenuViewCurrencies" Header="_Currencies" Click="OnViewCurrenciesClick" />
-        <MenuItem x:Name="MenuViewAliases" Header="_Aliases" Click="OnViewAliasesClick" />
+        <MenuItem x:Name="MenuViewSecurities" Header="_Securities" Click="OnViewSecuritiesClick" IsEnabled="False" />
+        <MenuItem x:Name="MenuViewCurrencies" Header="_Currencies" Click="OnViewCurrenciesClick" IsEnabled="False" />
+        <MenuItem x:Name="MenuViewAliases" Header="_Aliases" Click="OnViewAliasesClick" IsEnabled="False" />
         <Separator />
-        <MenuItem x:Name="MenuViewRentals" Header="_Rental Management" ToggleType="CheckBox" Click="OnViewRentalsClick" />
+        <MenuItem x:Name="MenuViewRentals" Header="_Rental Management" ToggleType="CheckBox" Click="OnViewRentalsClick" IsEnabled="False" />
+        <Separator />
+        <MenuItem x:Name="MenuViewToggleTheme" Header="Toggle _Theme" InputGesture="Ctrl+L" HotKey="Ctrl+L" Click="OnToggleThemeClick" />
+        <MenuItem x:Name="MenuViewOptions" Header="_Options…" Click="OnOptionsClick" />
       </MenuItem>
       <MenuItem x:Name="MenuReports" Header="_Reports" IsEnabled="False">
         <MenuItem x:Name="MenuReportsNetWorth" Header="_Net Worth" Click="OnReportNetWorthClick" />

@@ -1,0 +1,37 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="MyMoney.App.Dialogs.OptionsDialog"
+        Title="Options" Width="480" SizeToContent="Height" CanResize="False"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
+  <!-- WPF's Options panel (View > Options…). -->
+  <StackPanel Margin="16" Spacing="12">
+    <TextBlock Text="This computer" FontWeight="SemiBold" />
+    <Grid x:Name="AppSection" ColumnDefinitions="170,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto" ColumnSpacing="10" RowSpacing="8" Margin="8,0,0,0">
+      <TextBlock Text="_Theme:" VerticalAlignment="Center" />
+      <ComboBox x:Name="ThemeCombo" Grid.Column="1" HorizontalAlignment="Stretch"
+                ToolTip.Tip="System follows the light or dark appearance of the operating system" />
+      <TextBlock Grid.Row="1" Text="Transfer search _days:" VerticalAlignment="Center" />
+      <TextBox x:Name="TransferDaysBox" Grid.Row="1" Grid.Column="1" Width="80" HorizontalAlignment="Left"
+               ToolTip.Tip="How many days either side of a transaction Go to related transaction looks for its transfer" />
+      <CheckBox x:Name="AcceptReconciledCheckBox" Grid.Row="2" Grid.ColumnSpan="2" Content="_Accept transactions when they are reconciled" />
+      <CheckBox x:Name="PlaySoundsCheckBox" Grid.Row="3" Grid.ColumnSpan="2" Content="_Play sounds" />
+      <CheckBox x:Name="OfxUtf8CheckBox" Grid.Row="4" Grid.ColumnSpan="2" Content="Read OFX files as _UTF-8" />
+    </Grid>
+    <TextBlock Text="This file" FontWeight="SemiBold" />
+    <Grid x:Name="FileSection" ColumnDefinitions="170,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto" ColumnSpacing="10" RowSpacing="8" Margin="8,0,0,0">
+      <TextBlock Text="_Fiscal year starts in:" VerticalAlignment="Center" />
+      <ComboBox x:Name="FiscalYearCombo" Grid.Column="1" HorizontalAlignment="Stretch" />
+      <TextBlock Grid.Row="1" Text="Display _currency:" VerticalAlignment="Center" />
+      <ComboBox x:Name="CurrencyCombo" Grid.Row="1" Grid.Column="1" HorizontalAlignment="Stretch" SelectionChanged="OnCurrencyChanged" />
+      <TextBlock x:Name="CurrencyInfoText" Grid.Row="2" Grid.Column="1" TextWrapping="Wrap" Opacity="0.7" FontSize="12" />
+      <CheckBox x:Name="ShowCurrencyCheckBox" Grid.Row="3" Grid.ColumnSpan="2" Content="_Show each account's currency" />
+      <CheckBox x:Name="RentalCheckBox" Grid.Row="4" Grid.ColumnSpan="2" Content="_Rental management" />
+    </Grid>
+    <TextBlock x:Name="NoFileText" Text="Open a file to change its settings." Opacity="0.7" Margin="8,0,0,0" IsVisible="False" />
+    <TextBlock x:Name="OptionsErrorText" Classes="error" IsVisible="False" TextWrapping="Wrap" />
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+      <Button x:Name="OptionsOkButton" Content="_OK" IsDefault="True" Click="OnOkClick" MinWidth="80" />
+      <Button Content="_Cancel" IsCancel="True" Click="OnCancelClick" MinWidth="80" />
+    </StackPanel>
+  </StackPanel>
+</Window>

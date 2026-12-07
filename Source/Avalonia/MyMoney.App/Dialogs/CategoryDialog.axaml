@@ -23,7 +23,7 @@
       <TextBlock Grid.Row="5" Text="Description" VerticalAlignment="Top" Margin="0,6,0,0" />
       <TextBox x:Name="DescriptionBox" Grid.Row="5" Grid.Column="1" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="60" />
     </Grid>
-    <TextBlock x:Name="ErrorText" Foreground="IndianRed" TextWrapping="Wrap" IsVisible="False" />
+    <TextBlock x:Name="ErrorText" Classes="error" TextWrapping="Wrap" IsVisible="False" />
     <TextBlock Text="A new name (Food:Dining) makes or picks that category, as in the WPF app. Changing the type changes its subcategories too."
                TextWrapping="Wrap" Opacity="0.7" FontSize="12" />
     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">

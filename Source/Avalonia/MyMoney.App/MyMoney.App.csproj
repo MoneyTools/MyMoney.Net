@@ -16,6 +16,12 @@
     <PackageReference Include="Avalonia.Themes.Fluent" Version="12.2.1" />
   </ItemGroup>
   <ItemGroup>
+    <!-- WPF's country flags, shown next to accounts when the file's settings show currencies -->
+    <AvaloniaResource Include="../../WPF/MyMoney/Icons/Flags/*.png" Link="Assets/Flags/%(Filename)%(Extension)" />
+    <!-- the sound WPF plays after a save -->
+    <EmbeddedResource Include="../../WPF/MyMoney/Icons/Ding.wav" LogicalName="MyMoney.Ding.wav" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="../MyMoney.Core/MyMoney.Core.csproj" />
   </ItemGroup>
 </Project>

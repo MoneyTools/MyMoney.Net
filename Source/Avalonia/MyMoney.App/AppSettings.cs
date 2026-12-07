@@ -24,8 +24,8 @@ internal static class AppSettings
         }
         Settings s = new Settings(true)
         {
-            // WPF's defaults for a first run
-            Theme = "Light",
+            // WPF's defaults for a first run, but the theme follows the system (WPF reads "System" as Light)
+            Theme = Themes.System,
             PlaySounds = true,
             TransferSearchDays = 5,
             ImportOFXAsUTF8 = false,

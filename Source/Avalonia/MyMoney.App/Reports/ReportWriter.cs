@@ -35,7 +35,11 @@ public sealed class ReportWriter
     /// <summary>Text for each heading, sub heading and paragraph written outside tables, in order (handy for tests).</summary>
     public List<string> Lines { get; } = [];
 
-    public static IBrush HyperlinkBrush { get; } = new SolidColorBrush(Color.FromRgb(0x1E, 0x6F, 0xD9));
+    /// <summary>The style class of links: the theme's HyperlinkForeground (App.axaml).</summary>
+    public const string LinkClass = "link";
+
+    /// <summary>Whether <paramref name="text"/> is a link.</summary>
+    public static bool IsLink(TextBlock text) => text.Classes.Contains(LinkClass);
 
     public static IBrush HeaderBrush { get; } = new SolidColorBrush(Color.FromArgb(0x30, 0x80, 0x80, 0x80));
 
@@ -221,7 +225,7 @@ public sealed class ReportWriter
     public void WriteHyperlink(string text, FontStyle style, FontWeight weight, Action click)
     {
         // a plain TextBlock: a selectable one would take the pointer for selecting
-        TextBlock link = new TextBlock { Text = text, FontStyle = style, FontWeight = weight, Foreground = HyperlinkBrush, Background = Brushes.Transparent };
+        TextBlock link = new TextBlock { Text = text, FontStyle = style, FontWeight = weight, Background = Brushes.Transparent, Classes = { LinkClass } };
         link.Cursor = new Cursor(StandardCursorType.Hand);
         link.PointerEntered += (_, _) => link.TextDecorations = TextDecorations.Underline;
         link.PointerExited += (_, _) => link.TextDecorations = null;

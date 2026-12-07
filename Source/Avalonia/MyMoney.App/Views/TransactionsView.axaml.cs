@@ -44,6 +44,40 @@ public partial class TransactionsView : UserControl
         };
         this.InitializeViewFilter();
         this.UpdateMenu();
+        this.TransactionGrid.LoadingRow += (_, e) => SetRowClasses(e.Row);
+    }
+
+    private bool rowClassesPending;
+
+    /// <summary>
+    /// WPF's row triggers, as style classes the theme colors: unaccepted (bold), reconciling (being balanced) and
+    /// readonly (a stand-in row for part of a split).
+    /// </summary>
+    private static void SetRowClasses(DataGridRow row)
+    {
+        Transaction? t = row.DataContext as Transaction;
+        row.Classes.Set("unaccepted", t?.Unaccepted == true);
+        row.Classes.Set("reconciling", t?.IsReconciling == true);
+        row.Classes.Set("readonly", t?.IsReadOnly == true);
+    }
+
+    /// <summary>The rows showing, with their classes as they are now (after a change, which can come in batches).</summary>
+    public void RefreshRowClasses()
+    {
+        this.rowClassesPending = false;
+        foreach (DataGridRow row in this.TransactionGrid.GetVisualDescendants().OfType<DataGridRow>())
+        {
+            SetRowClasses(row);
+        }
+    }
+
+    private void OnMoneyChangedForRows(object? sender, ChangeEventArgs e)
+    {
+        if (!this.rowClassesPending)
+        {
+            this.rowClassesPending = true;
+            Dispatcher.UIThread.Post(this.RefreshRowClasses, DispatcherPriority.Background);
+        }
     }
 
     /// <summary>Raised with a message for the status bar (why an edit was refused, for example).</summary>
@@ -107,7 +141,15 @@ public partial class TransactionsView : UserControl
         get => this.money;
         set
         {
+            if (this.money != null)
+            {
+                this.money.Changed -= this.OnMoneyChangedForRows;
+            }
             this.money = value;
+            if (value != null)
+            {
+                value.Changed += this.OnMoneyChangedForRows;
+            }
             this.CategoryNames.Money = value;
             this.Securities.Money = value;
             if (value != null)
@@ -471,7 +513,7 @@ public partial class TransactionsView : UserControl
     {
         decimal unassigned = Unassigned(t);
         this.UnassignedText.Text = unassigned == 0 ? "All of the amount is assigned" : $"Unassigned: {unassigned:N2}";
-        this.UnassignedText.Foreground = unassigned == 0 ? null : Avalonia.Media.Brushes.OrangeRed;
+        this.UnassignedText.Classes.Set("warning", unassigned != 0);
     }
 
     private Transaction? SplitOwner => this.SplitGrid.ItemsSource is IList<Split> { Count: > 0 } splits

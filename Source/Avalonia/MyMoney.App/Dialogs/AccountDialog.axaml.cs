@@ -93,7 +93,7 @@ public partial class AccountDialog : Window
     {
         string name = this.AccountNameBox.Text ?? string.Empty;
         bool invalid = name.IndexOfAny(Accounts.InvalidNameChars) >= 0;
-        this.AccountNameBox.Background = invalid ? Brushes.IndianRed : null;
+        this.AccountNameBox.Classes.Set("invalid", invalid);
         ToolTip.SetTip(this.AccountNameBox, invalid ? Walkabout.Properties.Resources.AccountNameValidChars : null);
         this.AccountOkButton.IsEnabled = name.Trim().Length > 0 && !invalid;
     }

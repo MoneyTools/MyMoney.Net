@@ -249,7 +249,7 @@ public class CashFlowReportTests
         MainWindowDriver.Settle();
     }
 
-    private static bool IsLink(TextBlock text) => text.Foreground == ReportWriter.HyperlinkBrush;
+    private static bool IsLink(TextBlock text) => ReportWriter.IsLink(text);
 
     private static string[] VisibleTexts(ReportView pane)
         => pane.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible).Select(t => t.Text ?? string.Empty).ToArray();

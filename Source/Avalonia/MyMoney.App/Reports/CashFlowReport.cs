@@ -485,7 +485,7 @@ public sealed class CashFlowReport : Report
         TextBlock link = new TextBlock
         {
             Text = text,
-            Foreground = ReportWriter.HyperlinkBrush,
+            Classes = { ReportWriter.LinkClass },
             Background = Brushes.Transparent,
             HorizontalAlignment = HorizontalAlignment.Right,
             TextAlignment = TextAlignment.Right,

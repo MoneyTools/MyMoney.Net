@@ -140,8 +140,8 @@ public partial class MainWindow : Window, IStatusService
             this.LoansPane.Money = loaded;
             this.RentPaymentsPane.Money = loaded;
             this.Rentals.Money = loaded;
-            this.ShowRentals(this.RentalManagement);
-            this.MenuView.IsEnabled = true;
+            this.ApplyFileSettings();
+            this.MenuViewSecurities.IsEnabled = this.MenuViewCurrencies.IsEnabled = this.MenuViewAliases.IsEnabled = this.MenuViewRentals.IsEnabled = true;
             this.MenuEdit.IsEnabled = true;
             this.MenuSaveAs.IsEnabled = true;
             this.MenuOpenContainingFolder.IsEnabled = true;
@@ -822,7 +822,8 @@ public partial class MainWindow : Window, IStatusService
     {
         for (ChangeEventArgs? args = e; args != null; args = args.Next)
         {
-            if (args.Item is not MoneyData &&
+            // the display currency comes from the file's settings, not its data: choosing it is no edit
+            if (args.Item is not MoneyData && !(args.Item is Currencies && args.Name == "DefaultCurrency") &&
                 args.ChangeType is ChangeType.Changed or ChangeType.Inserted or ChangeType.Deleted)
             {
                 UiDispatcher.BeginInvoke(new Action(() =>
@@ -986,6 +987,10 @@ public partial class MainWindow : Window, IStatusService
             Stopwatch watch = Stopwatch.StartNew();
             this.money.Save(this.database);
             this.SetDirty(false);
+            if (AppSettings.Current?.PlaySounds == true)
+            {
+                Sounds.Play(Sounds.Ding); // as WPF does
+            }
             this.ShowMessage($"Saved to {Path.GetFileName(this.database.DatabasePath)} in {watch.ElapsedMilliseconds} ms");
             return true;
         }

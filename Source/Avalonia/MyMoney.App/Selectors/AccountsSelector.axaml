@@ -1,6 +1,8 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:data="clr-namespace:Walkabout.Data;assembly=MyMoney.Core"
+             xmlns:app="clr-namespace:MyMoney.App"
+             xmlns:local="clr-namespace:MyMoney.App.Selectors"
              x:Class="MyMoney.App.Selectors.AccountsSelector">
   <DockPanel>
     <CheckBox x:Name="ShowClosedBox" DockPanel.Dock="Bottom" Content="Show closed accounts" Margin="8,4"
@@ -23,9 +25,15 @@
       </ListBox.ContextMenu>
       <ListBox.ItemTemplate>
         <DataTemplate x:DataType="data:Account">
-          <Grid ColumnDefinitions="*,Auto">
-            <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
-            <TextBlock Grid.Column="1" Margin="8,0,0,0" Text="{Binding Balance, StringFormat={}{0:N2}}" />
+          <Grid ColumnDefinitions="Auto,*,Auto,Auto">
+            <!-- the flag and currency of each account, when the file's settings show currencies (WPF's ShowCurrency) -->
+            <Image Classes="currency" IsVisible="{Binding $parent[local:AccountsSelector].ShowCurrency}" Width="16" Margin="0,0,8,0" VerticalAlignment="Center"
+                   Source="{Binding ., Converter={x:Static app:CurrencyFlagConverter.Instance}}" />
+            <TextBlock Grid.Column="1" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+            <TextBlock Grid.Column="2" Margin="8,0,0,0" Text="{Binding Balance, StringFormat={}{0:N2}}"
+                       Classes.negative="{Binding Balance, Converter={x:Static app:IsNegativeConverter.Instance}}" />
+            <TextBlock Grid.Column="3" Classes="currency" IsVisible="{Binding $parent[local:AccountsSelector].ShowCurrency}" Margin="8,0,0,0" FontSize="10" Opacity="0.5" VerticalAlignment="Center"
+                       Text="{Binding NormalizedCurrency}" />
           </Grid>
         </DataTemplate>
       </ListBox.ItemTemplate>

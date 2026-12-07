@@ -290,6 +290,7 @@ public partial class TransactionsView
         {
             this.money.Transactions.EndUpdate();
         }
+        this.RefreshRowClasses();
     }
 
     /// <summary>Marks the transactions already reconciled on <paramref name="statementDate"/> as being reconciled.</summary>
@@ -317,6 +318,7 @@ public partial class TransactionsView
         {
             this.money.Transactions.EndUpdate();
         }
+        this.RefreshRowClasses();
     }
 
     /// <summary>
@@ -367,6 +369,7 @@ public partial class TransactionsView
         {
             t.Parent.EndUpdate();
         }
+        this.RefreshRowClasses();
     }
 
     private void OnCellPointerPressed(object? sender, DataGridCellPointerPressedEventArgs e)

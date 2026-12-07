@@ -39,7 +39,7 @@
       <TextBlock Grid.Row="11" Text="Last Download" VerticalAlignment="Center" />
       <TextBox x:Name="LastDownloadBox" Grid.Row="11" Grid.Column="1" />
     </Grid>
-    <TextBlock x:Name="AccountErrorText" Foreground="IndianRed" TextWrapping="Wrap" IsVisible="False" />
+    <TextBlock x:Name="AccountErrorText" Classes="error" TextWrapping="Wrap" IsVisible="False" />
     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
       <Button x:Name="AccountOkButton" Content="OK" IsDefault="True" Click="OnOkClick" MinWidth="80" />
       <Button Content="Cancel" IsCancel="True" Click="OnCancelClick" MinWidth="80" />

@@ -2,8 +2,80 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              x:Class="MyMoney.App.App"
              RequestedThemeVariant="Default">
+  <Application.Resources>
+    <ResourceDictionary>
+      <!-- WPF's Themes/Light.xaml and Themes/Dark.xaml, for the colors the views use (Options > Theme picks one, or follows the system). -->
+      <ResourceDictionary.ThemeDictionaries>
+        <ResourceDictionary x:Key="Light">
+          <SolidColorBrush x:Key="ErrorMessageBrush" Color="Red" />
+          <SolidColorBrush x:Key="NegativeCurrencyForegroundBrush" Color="Red" />
+          <SolidColorBrush x:Key="PositiveCurrencyForegroundBrush" Color="#99000000" />
+          <SolidColorBrush x:Key="HyperlinkForeground" Color="Blue" />
+          <SolidColorBrush x:Key="GridLineBrush" Color="#E0E0E0" />
+          <SolidColorBrush x:Key="ListItemReconcilingBackgroundBrush" Color="#A0419441" />
+          <SolidColorBrush x:Key="ListItemForegroundUnacceptedBrush" Color="Black" />
+          <SolidColorBrush x:Key="ReadOnlyRowForegroundBrush" Color="Gray" />
+          <SolidColorBrush x:Key="SuccessMessageBrush" Color="ForestGreen" />
+          <SolidColorBrush x:Key="WarningMessageBrush" Color="OrangeRed" />
+          <SolidColorBrush x:Key="ChartTextBrush" Color="#767676" />
+        </ResourceDictionary>
+        <ResourceDictionary x:Key="Dark">
+          <SolidColorBrush x:Key="ErrorMessageBrush" Color="Firebrick" />
+          <SolidColorBrush x:Key="NegativeCurrencyForegroundBrush" Color="Firebrick" />
+          <SolidColorBrush x:Key="PositiveCurrencyForegroundBrush" Color="#99FFFFFF" />
+          <SolidColorBrush x:Key="HyperlinkForeground" Color="#00A7FF" />
+          <SolidColorBrush x:Key="GridLineBrush" Color="#3E3E3E" />
+          <SolidColorBrush x:Key="ListItemReconcilingBackgroundBrush" Color="#A0275627" />
+          <SolidColorBrush x:Key="ListItemForegroundUnacceptedBrush" Color="#D7BA7D" />
+          <SolidColorBrush x:Key="ReadOnlyRowForegroundBrush" Color="Gray" />
+          <SolidColorBrush x:Key="SuccessMessageBrush" Color="#4CAF50" />
+          <SolidColorBrush x:Key="WarningMessageBrush" Color="#FF8A50" />
+          <SolidColorBrush x:Key="ChartTextBrush" Color="#9A9A9A" />
+        </ResourceDictionary>
+      </ResourceDictionary.ThemeDictionaries>
+    </ResourceDictionary>
+  </Application.Resources>
   <Application.Styles>
     <FluentTheme />
     <StyleInclude Source="avares://Avalonia.Controls.DataGrid/Themes/Fluent.xaml" />
+    <!-- WPF's transaction row triggers: unaccepted rows bold, rows being reconciled highlighted, read-only rows gray. -->
+    <Style Selector="DataGridRow.unaccepted">
+      <Setter Property="FontWeight" Value="Bold" />
+      <Setter Property="Foreground" Value="{DynamicResource ListItemForegroundUnacceptedBrush}" />
+    </Style>
+    <Style Selector="DataGridRow.reconciling">
+      <Setter Property="Background" Value="{DynamicResource ListItemReconcilingBackgroundBrush}" />
+    </Style>
+    <Style Selector="DataGridRow.readonly">
+      <Setter Property="Foreground" Value="{DynamicResource ReadOnlyRowForegroundBrush}" />
+    </Style>
+    <!-- the theme's error text -->
+    <Style Selector="TextBlock.error">
+      <Setter Property="Foreground" Value="{DynamicResource ErrorMessageBrush}" />
+    </Style>
+    <!-- a negative amount (WPF's NegativeCurrencyForegroundBrush), a good one, a warning -->
+    <Style Selector="TextBlock.negative">
+      <Setter Property="Foreground" Value="{DynamicResource NegativeCurrencyForegroundBrush}" />
+    </Style>
+    <Style Selector="TextBox.negative">
+      <Setter Property="Foreground" Value="{DynamicResource NegativeCurrencyForegroundBrush}" />
+    </Style>
+    <Style Selector="TextBlock.success">
+      <Setter Property="Foreground" Value="{DynamicResource SuccessMessageBrush}" />
+    </Style>
+    <Style Selector="TextBox.success">
+      <Setter Property="Foreground" Value="{DynamicResource SuccessMessageBrush}" />
+    </Style>
+    <Style Selector="TextBlock.warning">
+      <Setter Property="Foreground" Value="{DynamicResource WarningMessageBrush}" />
+    </Style>
+    <!-- a link in a report -->
+    <Style Selector="TextBlock.link">
+      <Setter Property="Foreground" Value="{DynamicResource HyperlinkForeground}" />
+    </Style>
+    <!-- a value that can't be used -->
+    <Style Selector="TextBox.invalid">
+      <Setter Property="Background" Value="{DynamicResource ErrorMessageBrush}" />
+    </Style>
   </Application.Styles>
 </Application>

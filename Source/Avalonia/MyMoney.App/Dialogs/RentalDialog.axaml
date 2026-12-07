@@ -40,7 +40,7 @@
         </Grid>
       </TabItem>
     </TabControl>
-    <TextBlock x:Name="RentalErrorText" Foreground="IndianRed" TextWrapping="Wrap" IsVisible="False" />
+    <TextBlock x:Name="RentalErrorText" Classes="error" TextWrapping="Wrap" IsVisible="False" />
     <TextBlock Text="The building's incomes and expenses are the transactions (and splits) in these categories and their subcategories."
                TextWrapping="Wrap" Opacity="0.7" FontSize="12" />
     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">

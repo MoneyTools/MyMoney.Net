@@ -84,6 +84,16 @@ public partial class AccountsSelector : UserControl
         set => this.ShowClosedBox.IsChecked = value;
     }
 
+    /// <summary>Whether each account shows its currency's flag and code (the file's "Show currency" option, on by default as in WPF).</summary>
+    public static readonly StyledProperty<bool> ShowCurrencyProperty = AvaloniaProperty.Register<AccountsSelector, bool>(nameof(ShowCurrency), true);
+
+    /// <inheritdoc cref="ShowCurrencyProperty"/>
+    public bool ShowCurrency
+    {
+        get => this.GetValue(ShowCurrencyProperty);
+        set => this.SetValue(ShowCurrencyProperty, value);
+    }
+
     /// <summary>Lists the accounts again (after one is added, closed or renamed), keeping the selection.</summary>
     public void Refresh()
     {
