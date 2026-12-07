@@ -31,6 +31,31 @@ public class Screenshots
         Save(app, folder, "portfolio.png");
     }
 
+    /// <summary>The loans view with three years of monthly payments added by hand.</summary>
+    [AvaloniaTest]
+    public void CaptureLoan()
+    {
+        string folder = Environment.GetEnvironmentVariable("SCREENSHOTS") ?? Path.GetTempPath();
+        using SampleFile file = new SampleFile(m =>
+        {
+            Walkabout.Data.Account mortgage = m.Accounts.FindAccount("Mortgage");
+            m.LoanPayments.Add(new Walkabout.Data.LoanPayment { AccountId = mortgage.Id, Date = new DateTime(2024, 1, 1), Principal = 200000m, Memo = "Borrowed" });
+            decimal balance = 200000m;
+            for (int i = 1; i <= 36; i++)
+            {
+                decimal interest = Math.Round(balance * 0.06m / 12, 2);
+                m.LoanPayments.Add(new Walkabout.Data.LoanPayment { AccountId = mortgage.Id, Date = new DateTime(2024, 1, 1).AddMonths(i), Principal = -(1500m - interest), Interest = -interest, Memo = "Statement" });
+                balance -= 1500m - interest;
+            }
+        });
+        MainWindowDriver app = new MainWindowDriver(file.Path);
+        app.Window.Width = 1400;
+        app.Window.Height = 800;
+        app.SelectAccount("Mortgage");
+        MainWindowDriver.Settle(300);
+        Save(app, folder, "loan.png");
+    }
+
     private static void Save(MainWindowDriver app, string folder, string name)
     {
         using var frame = app.Window.CaptureRenderedFrame();

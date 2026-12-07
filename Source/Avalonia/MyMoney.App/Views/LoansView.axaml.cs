@@ -7,6 +7,8 @@ using Avalonia.Controls;
 using Avalonia.Data.Converters;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Platform.Storage;
+using MyMoney.App.Charts;
 using Avalonia.Threading;
 using MyMoney.App.Dialogs;
 using Walkabout.Data;
@@ -87,6 +89,7 @@ public partial class LoansView : UserControl
         this.Account = null;
         this.loan = null;
         this.LoanGrid.ItemsSource = null;
+        this.UpdateChart();
         this.LoanCaptionText.Text = string.Empty;
         this.LoanHintText.Text = string.Empty;
         this.UpdateButtons();
@@ -112,6 +115,7 @@ public partial class LoansView : UserControl
             account.BatchMode = false;
         }
         this.LoanGrid.ItemsSource = this.loan.Payments;
+        this.UpdateChart();
         this.LoanCaptionText.Text = $"Loan - {account.Name}";
         this.LoanHintText.Text = account.CategoryForPrincipal == null || account.CategoryForInterest == null
             ? "Set the loan's principal and interest categories (Loan properties…) to list the payments made by transactions."
@@ -138,12 +142,104 @@ public partial class LoansView : UserControl
     private void UpdateButtons()
     {
         LoanPaymentAggregation? selected = this.SelectedPayment;
-        this.NewLoanPaymentButton.IsEnabled = this.EditLoanButton.IsEnabled = this.Account != null;
+        this.NewLoanPaymentButton.IsEnabled = this.EditLoanButton.IsEnabled = this.ExportLoanButton.IsEnabled = this.Account != null;
         this.DeleteLoanPaymentButton.IsEnabled = selected?.LoanPayementManualEntry != null;
         this.LoanTransactionButton.IsEnabled = selected?.Transaction != null;
     }
 
     private void OnSelectionChanged(object? sender, SelectionChangedEventArgs e) => this.UpdateButtons();
+
+    // ---------------------------------------------------------------- chart and export
+
+    /// <summary>The principal and interest paid in the chart's years, as the totals above the chart show them.</summary>
+    public (decimal Principal, decimal Interest) ChartTotals { get; private set; }
+
+    /// <summary>
+    /// WPF's LoanChart: the principal and interest paid each year, and their totals. As in WPF, the first
+    /// payment is left out: it sets the loan's starting principal.
+    /// </summary>
+    private void UpdateChart()
+    {
+        if (this.loan == null || this.loan.Payments.Count == 0)
+        {
+            this.LoanChart.Data = null;
+            this.ChartTotals = (0, 0);
+            this.LoanPrincipalTotal.Text = this.LoanInterestTotal.Text = string.Empty;
+            return;
+        }
+        var years = this.loan.Payments.Skip(1)
+            .GroupBy(p => p.Date.Year)
+            .OrderBy(g => g.Key)
+            .Select(g => (Year: g.Key, Principal: g.Sum(p => p.Principal), Interest: g.Sum(p => p.Interest)))
+            .ToList();
+        ChartDataSeries interest = new ChartDataSeries("Interest");
+        ChartDataSeries principal = new ChartDataSeries("Principal");
+        foreach (var year in years)
+        {
+            string label = year.Year.ToString(CultureInfo.InvariantCulture);
+            interest.Add(new ChartDataValue(label, -(double)year.Interest, "interest"));
+            principal.Add(new ChartDataValue(label, -(double)year.Principal, "principal"));
+        }
+        ChartData data = new ChartData();
+        data.AddSeries(interest);
+        data.AddSeries(principal);
+        this.LoanChart.Data = data;
+        this.LoanChart.ToolTipGenerator = value =>
+        {
+            StackPanel tip = new StackPanel();
+            tip.Children.Add(new TextBlock { Text = value.UserData as string, FontWeight = Avalonia.Media.FontWeight.Bold });
+            tip.Children.Add(new TextBlock { Text = value.Label });
+            tip.Children.Add(new TextBlock { Text = value.Value.ToString("C0") });
+            return tip;
+        };
+        this.ChartTotals = (Math.Abs(years.Sum(y => y.Principal)), Math.Abs(years.Sum(y => y.Interest)));
+        this.LoanPrincipalTotal.Text = this.ChartTotals.Principal.ToString("C");
+        this.LoanInterestTotal.Text = this.ChartTotals.Interest.ToString("C");
+    }
+
+    /// <summary>Writes the payments as CSV, in the columns WPF's export uses.</summary>
+    public void ExportCsv(string path)
+    {
+        using System.IO.StreamWriter writer = new System.IO.StreamWriter(path, false, System.Text.Encoding.UTF8);
+        CsvStore.WriteLoanPaymentHeader(writer);
+        foreach (LoanPaymentAggregation payment in this.Payments)
+        {
+            // the core never sets AccountName (WPF's export leaves the column empty): the payment's account
+            if (string.IsNullOrEmpty(payment.AccountName))
+            {
+                payment.AccountName = payment.Account?.Name;
+            }
+            CsvStore.WriteLoanPayment(writer, payment);
+        }
+    }
+
+    private async void OnExportClick(object? sender, RoutedEventArgs e)
+    {
+        this.LoanGrid.CommitEdit();
+        if (TopLevel.GetTopLevel(this)?.StorageProvider is not IStorageProvider storage || this.Account == null)
+        {
+            return;
+        }
+        IStorageFile? file = await storage.SaveFilePickerAsync(new FilePickerSaveOptions
+        {
+            Title = "Export loan payments",
+            SuggestedFileName = this.Account.Name + ".csv",
+            DefaultExtension = "csv",
+            FileTypeChoices = [new FilePickerFileType("CSV file") { Patterns = ["*.csv"] }],
+        });
+        if (file?.TryGetLocalPath() is string path)
+        {
+            try
+            {
+                this.ExportCsv(path);
+                this.Message?.Invoke($"Exported {this.Payments.Count} payments to {path}");
+            }
+            catch (Exception ex)
+            {
+                MessageBoxEx.Show("Error exporting rows\n" + ex.Message, "Export Error", MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        }
+    }
 
     // ---------------------------------------------------------------- editing
 
@@ -265,6 +361,7 @@ public partial class LoansView : UserControl
             this.LoanGrid.ItemsSource = this.loan.Payments;
         }
         this.loan.Rebalance();
+        this.UpdateChart();
         if (select != null)
         {
             this.SelectedPayment = select;

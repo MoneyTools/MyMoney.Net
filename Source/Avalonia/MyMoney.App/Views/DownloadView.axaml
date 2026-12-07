@@ -1,0 +1,31 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:views="clr-namespace:MyMoney.App.Views"
+             xmlns:importers="clr-namespace:Walkabout.Importers;assembly=MyMoney.Core"
+             x:Class="MyMoney.App.Views.DownloadView">
+  <DockPanel Margin="8">
+    <TextBlock x:Name="DownloadCaption" DockPanel.Dock="Top" Text="Import results" FontSize="18" FontWeight="SemiBold" Margin="0,0,0,4" />
+    <TextBlock DockPanel.Dock="Top" Text="Pick an account to see its transactions; the new ones are not yet accepted (bold)." Opacity="0.7" Margin="0,0,0,8" />
+    <TreeView x:Name="DownloadTree" SelectionChanged="OnSelectionChanged">
+      <TreeView.ItemTemplate>
+        <TreeDataTemplate x:DataType="importers:DownloadData" ItemsSource="{Binding Children}">
+          <StackPanel Orientation="Horizontal" Spacing="12">
+            <TextBlock Text="{Binding Caption}" FontWeight="SemiBold" />
+            <TextBlock Text="{Binding Converter={x:Static views:DownloadView.Details}}"
+                       Classes.error="{Binding Converter={x:Static views:DownloadView.IsFailure}}" TextWrapping="Wrap">
+              <TextBlock.Styles>
+                <Style Selector="TextBlock">
+                  <Setter Property="Opacity" Value="0.8" />
+                </Style>
+                <Style Selector="TextBlock.error">
+                  <Setter Property="Foreground" Value="IndianRed" />
+                  <Setter Property="Opacity" Value="1" />
+                </Style>
+              </TextBlock.Styles>
+            </TextBlock>
+          </StackPanel>
+        </TreeDataTemplate>
+      </TreeView.ItemTemplate>
+    </TreeView>
+  </DockPanel>
+</UserControl>

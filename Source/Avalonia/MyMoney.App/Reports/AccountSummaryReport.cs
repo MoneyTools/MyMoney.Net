@@ -216,4 +216,27 @@ public sealed class AccountSummaryReport : Report
         writer.EndCell();
         writer.EndRow();
     }
+
+    // ---------------------------------------------------------------- remembered options (the file WPF uses)
+
+    /// <summary>Shares <c>Reports/AccountSummaryReportState.xml</c> with WPF. As in WPF, only the currency is restored, not the date.</summary>
+    public class AccountSummaryReportState
+    {
+        public DateTime ReportDate { get; set; }
+
+        public string? NormalizeCurrency { get; set; }
+    }
+
+    /// <inheritdoc />
+    protected override object? GetState() => new AccountSummaryReportState { ReportDate = this.ReportDate, NormalizeCurrency = this.NormalizeCurrency };
+
+    /// <inheritdoc />
+    protected override void ApplyState(object state)
+    {
+        if (state is AccountSummaryReportState saved)
+        {
+            this.NormalizeCurrency = saved.NormalizeCurrency;
+        }
+    }
+
 }

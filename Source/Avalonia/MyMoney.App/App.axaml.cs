@@ -1,3 +1,4 @@
+using System.IO;
 using System.Threading;
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
@@ -19,6 +20,13 @@ public partial class App : Application
         UiDispatcher.Context = SynchronizationContext.Current;
         // the core's questions and error messages
         MessageBoxEx.Handler = MessageDialog.Show;
+        // the core's log (the OFX code needs one), in the same folder as the WPF app's
+        if (Log.Instance == null)
+        {
+            string logs = Path.Combine(Path.GetTempPath(), "MyMoney", "Logs");
+            Directory.CreateDirectory(logs);
+            _ = new Log(logs);
+        }
 
         if (this.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {

@@ -1,0 +1,28 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:data="clr-namespace:Walkabout.Data;assembly=MyMoney.Core"
+        xmlns:local="clr-namespace:MyMoney.App.Dialogs"
+        x:Class="MyMoney.App.Dialogs.SelectAccountDialog"
+        Title="Select Account" Width="520" Height="440"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
+  <DockPanel Margin="12">
+    <TextBlock x:Name="SelectAccountPrompt" DockPanel.Dock="Top" TextWrapping="Wrap" Margin="0,0,0,10"
+               Text="We found a reference to an unknown account number. Please select the account that you want to use or click the Add New Account button at the bottom of this window:" />
+    <Grid DockPanel.Dock="Bottom" ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8" Margin="0,10,0,0">
+      <Button x:Name="AddNewAccountButton" Content="_Add new account" Click="OnAddClick" />
+      <Button x:Name="SelectAccountOkButton" Grid.Column="2" Content="_OK" IsDefault="True" MinWidth="80" IsEnabled="False" Click="OnOkClick" />
+      <Button Grid.Column="3" Content="_Cancel" IsCancel="True" MinWidth="80" Click="OnCancelClick" ToolTip.Tip="Cancel the entire import." />
+    </Grid>
+    <ListBox x:Name="AccountChoices" BorderThickness="1" SelectionChanged="OnSelectionChanged" DoubleTapped="OnDoubleTapped">
+      <ListBox.ItemTemplate>
+        <DataTemplate x:DataType="data:Account">
+          <Grid ColumnDefinitions="*,Auto,Auto" Opacity="{Binding IsClosed, Converter={x:Static local:SelectAccountDialog.ClosedOpacity}}">
+            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+            <TextBlock Grid.Column="1" Text="{Binding AccountId}" Margin="8,0,0,0" Opacity="0.8" />
+            <TextBlock Grid.Column="2" Text="{Binding Balance, StringFormat={}{0:C}}" Margin="8,0,0,0" Opacity="0.6" MinWidth="90" TextAlignment="Right" />
+          </Grid>
+        </DataTemplate>
+      </ListBox.ItemTemplate>
+    </ListBox>
+  </DockPanel>
+</Window>

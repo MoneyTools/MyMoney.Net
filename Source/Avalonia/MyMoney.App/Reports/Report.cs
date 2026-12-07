@@ -52,6 +52,70 @@ public abstract class Report
     /// </summary>
     public virtual Avalonia.Controls.Control? CreateOptions() => null;
 
+    // ---------------------------------------------------------------- remembered options
+
+    /// <summary>
+    /// The folder the report's options are kept in (Reports next to the database, as WPF), or null to keep none.
+    /// Set by <see cref="LoadState"/>.
+    /// </summary>
+    public string? StateFolder { get; set; }
+
+    /// <summary>
+    /// The options to remember, as an XML-serializable object named like WPF's state class (the file is
+    /// <c>&lt;type name&gt;.xml</c>, so both apps share it), or null when there is nothing to remember.
+    /// </summary>
+    protected virtual object? GetState() => null;
+
+    /// <summary>Applies options read back from disk (only those WPF applies from disk: not the report date).</summary>
+    protected virtual void ApplyState(object state)
+    {
+    }
+
+    /// <summary>Reads the report's options from <paramref name="folder"/>, if it has any saved there; remembers the folder.</summary>
+    public void LoadState(string? folder)
+    {
+        this.StateFolder = folder;
+        if (string.IsNullOrEmpty(folder) || this.GetState() is not object current)
+        {
+            return;
+        }
+        try
+        {
+            string path = System.IO.Path.Combine(folder, current.GetType().Name + ".xml");
+            if (System.IO.File.Exists(path))
+            {
+                using System.IO.FileStream stream = System.IO.File.OpenRead(path);
+                if (new System.Xml.Serialization.XmlSerializer(current.GetType()).Deserialize(stream) is object saved)
+                {
+                    this.ApplyState(saved);
+                }
+            }
+        }
+        catch (Exception)
+        {
+            // as WPF: a file that can't be read means the defaults
+        }
+    }
+
+    /// <summary>Writes the report's options to <see cref="StateFolder"/> (each time it is generated, as WPF).</summary>
+    public void SaveState()
+    {
+        if (string.IsNullOrEmpty(this.StateFolder) || this.GetState() is not object state)
+        {
+            return;
+        }
+        try
+        {
+            System.IO.Directory.CreateDirectory(this.StateFolder);
+            using System.IO.FileStream stream = System.IO.File.Create(System.IO.Path.Combine(this.StateFolder, state.GetType().Name + ".xml"));
+            new System.Xml.Serialization.XmlSerializer(state.GetType()).Serialize(stream, state);
+        }
+        catch (Exception)
+        {
+            // as WPF: not remembering the options is not worth an error
+        }
+    }
+
     /// <summary>Raised when the report drills down, with the action that undoes it (for a Back button).</summary>
     public event EventHandler<Action>? DrilledDown;
 

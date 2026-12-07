@@ -29,14 +29,12 @@
     <UiOnlySource Include="$(WpfSource)Importers/CsvImportController.cs" />
     <UiOnlySource Include="$(WpfSource)Importers/CsvImporter.cs" />
     <UiOnlySource Include="$(WpfSource)Importers/Exporters.cs" />
-    <UiOnlySource Include="$(WpfSource)Importers/QifImporter.cs" />
-    <UiOnlySource Include="$(WpfSource)Importers/XmlImporter.cs" />
     <UiOnlySource Include="$(WpfSource)Ofx/OfxDownloadController.cs" />
   </ItemGroup>
 
   <ItemGroup>
     <!-- Utilities files the core needs that have no WPF dependency (or only ones covered by Shims/). -->
-    <PortableUtility Include="ApplicationDeployment;AxisTicker;Clipboard;CompiledPropertySetter;CsvDocument;Credential;DelayedAction;DescendingComparer;EventHandlerCollection;FileHash;FileHelpers;FilteredObservableCollection;Hashset;IStatusService;KNearestNeighbor;Logger;MathHelpers;PerfTimer;ProcessHelper;QuickFilterParser;Settings;SimpleGraph;Sounds;StringHelpers;TempFileCollection;UndoManager;UsHolidays;XmlCsvReader;XmlHelpers" />
+    <PortableUtility Include="ApplicationDeployment;AxisTicker;Clipboard;CompiledPropertySetter;CsvDocument;Credential;DelayedAction;DescendingComparer;FileHash;FileHelpers;FilteredObservableCollection;Hashset;IStatusService;KNearestNeighbor;Logger;MathHelpers;PerfTimer;ProcessHelper;QuickFilterParser;Settings;SimpleGraph;Sounds;StringHelpers;TempFileCollection;UndoManager;UsHolidays;XmlCsvReader;XmlHelpers" />
   </ItemGroup>
 
   <ItemGroup>

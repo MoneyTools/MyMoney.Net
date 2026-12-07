@@ -712,4 +712,27 @@ public sealed class NetWorthReport : Report
         => Color.FromRgb((byte)this.rand.Next(this.minRandColor, this.maxRandColor),
             (byte)this.rand.Next(this.minRandColor, this.maxRandColor),
             (byte)this.rand.Next(this.minRandColor, this.maxRandColor));
+
+    // ---------------------------------------------------------------- remembered options (the file WPF uses)
+
+    /// <summary>Shares <c>Reports/NetworthReportState.xml</c> with WPF. As in WPF, only the currency is restored, not the date.</summary>
+    public class NetworthReportState
+    {
+        public DateTime ReportDate { get; set; }
+
+        public string? NormalizedCurrency { get; set; }
+    }
+
+    /// <inheritdoc />
+    protected override object? GetState() => new NetworthReportState { ReportDate = this.ReportDate, NormalizedCurrency = this.NormalizedCurrency };
+
+    /// <inheritdoc />
+    protected override void ApplyState(object state)
+    {
+        if (state is NetworthReportState saved)
+        {
+            this.NormalizedCurrency = saved.NormalizedCurrency;
+        }
+    }
+
 }

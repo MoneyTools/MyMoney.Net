@@ -84,4 +84,52 @@ public class RealFileSmoke
             }
         }
     }
+
+    /// <summary>
+    /// On a COPY of the real file: account properties (OK with no change), a new account, deleting the account with the
+    /// most transactions, then saving and reopening. Counts, timings and errors only.
+    /// </summary>
+    [AvaloniaTest]
+    public void AccountEditsAndSave()
+    {
+        string path = Environment.GetEnvironmentVariable("REAL_FILE")!;
+        Assert.That(path, Does.Contain("scratchpad"), "only ever on a copy");
+        MainWindowDriver app = new MainWindowDriver(path);
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        int before = app.Money.Accounts.Count;
+        Avalonia.Controls.MenuItem Item(string header) => app.Accounts.ContextMenu!.Items.OfType<Avalonia.Controls.MenuItem>().Single(i => (string?)i.Header == header);
+        void Click(string header)
+        {
+            Item(header).RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Avalonia.Controls.MenuItem.ClickEvent));
+            MainWindowDriver.Settle();
+        }
+
+        app.SelectAccount(app.Accounts.Items.OfType<Account>().First(a => a.Type != AccountType.Loan).Name);
+        MainWindowDriver.AnswerNextDialog("OK");
+        Click("_Properties…");
+        TestContext.Out.WriteLine($"properties OK: {watch.ElapsedMilliseconds} ms");
+
+        watch.Restart();
+        MainWindowDriver.AnswerNextDialog("OK", beforeAnswer: d => d.FindControl<TextBox>("AccountNameBox")!.Text = "Smoke Test Account");
+        Click("_New Account…");
+        TestContext.Out.WriteLine($"new account: {watch.ElapsedMilliseconds} ms, added={app.Money.Accounts.FindAccount("Smoke Test Account") != null}");
+
+        Account biggest = app.Accounts.Items.OfType<Account>().Where(a => a.Type != AccountType.Loan)
+            .OrderByDescending(a => app.Money.Transactions.GetTransactionsFrom(a).Count).First();
+        int count = app.Money.Transactions.GetTransactionsFrom(biggest).Count;
+        app.SelectAccount(biggest.Name);
+        watch.Restart();
+        MainWindowDriver.AnswerNextDialog("Yes");
+        Click("Delete _Account");
+        TestContext.Out.WriteLine($"delete (account with {count} transactions): {watch.ElapsedMilliseconds} ms, deleted={biggest.IsDeleted}");
+
+        watch.Restart();
+        app.Click("SaveButton");
+        MainWindowDriver.WaitUntil(() => !app.Get<Avalonia.Controls.Button>("SaveButton").IsEnabled || MyMoney.App.Dialogs.Modal.OpenDialogs.Count > 0, 120000);
+        TestContext.Out.WriteLine($"save: {watch.ElapsedMilliseconds} ms, error dialogs={MyMoney.App.Dialogs.Modal.OpenDialogs.Count}");
+
+        MainWindowDriver reopened = new MainWindowDriver(path);
+        TestContext.Out.WriteLine($"accounts before={before} after reopen={reopened.Money.Accounts.Count}, smoke account saved={reopened.Money.Accounts.FindAccount("Smoke Test Account") != null}");
+        Assert.That(MyMoney.App.Dialogs.Modal.OpenDialogs, Is.Empty);
+    }
 }

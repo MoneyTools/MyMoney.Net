@@ -494,4 +494,46 @@ public sealed class TaxReport : Report
     /// Rounds up, so as not to owe the IRS the half pennies: a rounding adjustment is not worth filing for a few pennies.
     /// </summary>
     private static decimal GiveUpTheFractionalPennies(decimal x) => Math.Ceiling(x * 100) / 100;
+
+    // ---------------------------------------------------------------- remembered options (the file WPF uses)
+
+    /// <summary>
+    /// Shares <c>Reports/TaxReportState.xml</c> with WPF. ReportYear is the start date's year, as WPF writes it
+    /// (for a fiscal year, the year before the one it is named after).
+    /// </summary>
+    public class TaxReportState
+    {
+        public int FiscalYearStart { get; set; }
+
+        public bool InvestmentsOnly { get; set; }
+
+        public bool ConsolidateOnDateSold { get; set; }
+
+        public int ReportYear { get; set; }
+    }
+
+    /// <inheritdoc />
+    protected override object? GetState() => new TaxReportState
+    {
+        FiscalYearStart = this.FiscalYearStart,
+        InvestmentsOnly = this.InvestmentsOnly,
+        ConsolidateOnDateSold = this.ConsolidateOnDateSold,
+        ReportYear = this.StartDate.Year,
+    };
+
+    /// <inheritdoc />
+    protected override void ApplyState(object state)
+    {
+        if (state is TaxReportState saved)
+        {
+            this.InvestmentsOnly = saved.InvestmentsOnly;
+            this.ConsolidateOnDateSold = saved.ConsolidateOnDateSold;
+            // the fiscal year start comes from the file's settings; the saved year is its start date's year
+            if (saved.ReportYear > 0)
+            {
+                this.SetYear(saved.FiscalYearStart > 0 ? saved.ReportYear + 1 : saved.ReportYear);
+            }
+        }
+    }
+
 }

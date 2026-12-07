@@ -56,8 +56,6 @@ public sealed class RetirementPlanReport : Report
     /// <summary>The options. Changing them directly takes effect at the next generation that resimulates (see <see cref="Invalidate"/>).</summary>
     public RetirementPlanState State { get; }
 
-    /// <summary>The folder the options are saved to after each generation (the WPF "Reports" folder next to the database), or null.</summary>
-    public string? StateFolder { get; init; }
 
     /// <summary>The charts of the last generation: net worth, income, taxes and Roth simulation.</summary>
     public IReadOnlyList<BarChart> Charts => this.charts;

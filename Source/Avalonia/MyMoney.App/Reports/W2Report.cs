@@ -293,4 +293,27 @@ public sealed class W2Report : Report
             this.NavigateTo(new TransactionList(category.GetFullName(), transactions));
         }
     }
+
+    // ---------------------------------------------------------------- remembered options (the file WPF uses)
+
+    /// <summary>Shares <c>Reports/W2ReportState.xml</c> with WPF; Year is the start date's year, as WPF writes it.</summary>
+    public class W2ReportState
+    {
+        public int FiscalYearStart { get; set; }
+
+        public int Year { get; set; }
+    }
+
+    /// <inheritdoc />
+    protected override object? GetState() => new W2ReportState { FiscalYearStart = this.FiscalYearStart, Year = this.StartDate.Year };
+
+    /// <inheritdoc />
+    protected override void ApplyState(object state)
+    {
+        if (state is W2ReportState saved && saved.Year > 0)
+        {
+            this.SetYear(saved.FiscalYearStart > 0 ? saved.Year + 1 : saved.Year);
+        }
+    }
+
 }

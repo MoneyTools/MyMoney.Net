@@ -186,6 +186,48 @@ public class LoansViewTests
     }
 
     [AvaloniaTest]
+    public void TheChartShowsPrincipalAndInterestPaidEachYear()
+    {
+        Shown s = this.ShowMortgage();
+        Charts.BarChart chart = HostedView.Find<Charts.BarChart>(s.View, "LoanChart");
+        // the first payment (the 200,000.00 borrowed) only sets the starting principal, as in WPF
+        Charts.ChartData data = chart.Data!;
+        Assert.That(data.Series.Select(x => x.Name), Is.EqualTo(new[] { "Interest", "Principal" }));
+        Assert.That(data.Series[0].Values.Select(v => (v.Label, v.Value)), Is.EqualTo(new[] { ("2026", 1492.49) }));
+        Assert.That(data.Series[1].Values.Select(v => (v.Label, v.Value)), Is.EqualTo(new[] { ("2026", 3007.51) }));
+        Assert.That(s.View.ChartTotals, Is.EqualTo((3007.51m, 1492.49m)));
+        Assert.That(HostedView.Find<TextBlock>(s.View, "LoanInterestTotal").Text, Is.EqualTo(1492.49m.ToString("C")));
+        Assert.That(chart.GetBars(), Has.Count.EqualTo(2), "drawn");
+
+        // a rate change moves money between principal and interest: the chart follows
+        Assert.That(HostedView.EditCell(s.Window, Grid(s), s.View.Payments[2], "%", "6"), Is.True);
+        MainWindowDriver.Settle();
+        Assert.That(s.View.ChartTotals, Is.EqualTo((1000m + 505m + 1005.01m, 500m + 995m + 494.99m)));
+    }
+
+    [AvaloniaTest]
+    public void ExportWritesThePaymentsAsCsv()
+    {
+        Shown s = this.ShowMortgage();
+        string path = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".csv");
+        try
+        {
+            s.View.ExportCsv(path);
+            string[] lines = File.ReadAllLines(path);
+            Assert.That(lines[0], Is.EqualTo("Date,Account,Payment,Percentage,Principal,Interest,Balance"));
+            Assert.That(lines, Has.Length.EqualTo(5));
+            // the account each payment came from (WPF writes this column empty)
+            string date = new DateTime(2026, 2, 1).ToShortDateString();
+            Assert.That(lines[2], Is.EqualTo($"\"{date}\",\"Checking\",\"{(-1500m).ToString("C2")}\",\"3.000%\",\"{(-1000m).ToString("C2")}\",\"{(-500m).ToString("C2")}\",\"{(-199000m).ToString("C2")}\""));
+            Assert.That(lines[4], Does.StartWith($"\"{new DateTime(2026, 4, 1).ToShortDateString()}\",\"Mortgage\","), "added by hand: the loan itself");
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [AvaloniaTest]
     public void ChangingTheRateRecomputesThePaymentAndIsSavedInItsSplits()
     {
         Shown s = this.ShowMortgage();

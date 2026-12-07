@@ -1,0 +1,48 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="MyMoney.App.Dialogs.AccountDialog"
+        Title="Account" Width="520" SizeToContent="Height" CanResize="False"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
+  <StackPanel Margin="16" Spacing="10">
+    <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="8" ColumnSpacing="12">
+      <TextBlock Text="Name" VerticalAlignment="Center" />
+      <TextBox x:Name="AccountNameBox" Grid.Column="1" />
+      <TextBlock Grid.Row="1" Text="Account Number" VerticalAlignment="Center" />
+      <TextBox x:Name="AccountNumberBox" Grid.Row="1" Grid.Column="1" />
+      <TextBlock Grid.Row="2" Text="Online Account Id" VerticalAlignment="Center" />
+      <TextBox x:Name="OnlineAccountIdBox" Grid.Row="2" Grid.Column="1"
+               ToolTip.Tip="Use this field if your bank uses a differently formatted string for your online account number" />
+      <TextBlock Grid.Row="3" Text="Description" VerticalAlignment="Top" Margin="0,6,0,0" />
+      <TextBox x:Name="AccountDescriptionBox" Grid.Row="3" Grid.Column="1" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="50" />
+      <TextBlock Grid.Row="4" Text="Account Type" VerticalAlignment="Center" />
+      <ComboBox x:Name="AccountTypeCombo" Grid.Row="4" Grid.Column="1" HorizontalAlignment="Stretch" />
+      <TextBlock Grid.Row="5" Text="Tax Status" VerticalAlignment="Center" />
+      <ComboBox x:Name="TaxStatusCombo" Grid.Row="5" Grid.Column="1" HorizontalAlignment="Stretch" />
+      <TextBlock Grid.Row="6" Text="Opening Balance" VerticalAlignment="Center" />
+      <TextBox x:Name="OpeningBalanceBox" Grid.Row="6" Grid.Column="1" TextAlignment="Right" />
+      <TextBlock Grid.Row="7" Text="Currency" VerticalAlignment="Center" />
+      <Grid Grid.Row="7" Grid.Column="1" ColumnDefinitions="*,Auto" ColumnSpacing="8">
+        <AutoCompleteBox x:Name="CurrencyBox" FilterMode="StartsWith" MinimumPrefixLength="0" MaxDropDownHeight="300"
+                         ToolTip.Tip="To add exchange rates see View/Currencies" />
+        <TextBlock x:Name="CurrencyRateText" Grid.Column="1" VerticalAlignment="Center" Opacity="0.7" />
+      </Grid>
+      <TextBlock Grid.Row="8" Text="Web Site" VerticalAlignment="Center" />
+      <TextBox x:Name="WebSiteBox" Grid.Row="8" Grid.Column="1" />
+      <TextBlock Grid.Row="9" Text="Reconcile Warning" VerticalAlignment="Center" />
+      <StackPanel Grid.Row="9" Grid.Column="1" Orientation="Horizontal" Spacing="8">
+        <TextBox x:Name="ReconcileWarningBox" Width="60" TextAlignment="Right"
+                 ToolTip.Tip="Enter when you would like to see a warning reminding you to balance this account (for example, you might want this to be less than the number of statements kept by your bank)" />
+        <TextBlock Text="months" VerticalAlignment="Center" />
+      </StackPanel>
+      <TextBlock Grid.Row="10" Text="Closed" VerticalAlignment="Center" />
+      <CheckBox x:Name="ClosedBox" Grid.Row="10" Grid.Column="1" />
+      <TextBlock Grid.Row="11" Text="Last Download" VerticalAlignment="Center" />
+      <TextBox x:Name="LastDownloadBox" Grid.Row="11" Grid.Column="1" />
+    </Grid>
+    <TextBlock x:Name="AccountErrorText" Foreground="IndianRed" TextWrapping="Wrap" IsVisible="False" />
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+      <Button x:Name="AccountOkButton" Content="OK" IsDefault="True" Click="OnOkClick" MinWidth="80" />
+      <Button Content="Cancel" IsCancel="True" Click="OnCancelClick" MinWidth="80" />
+    </StackPanel>
+  </StackPanel>
+</Window>

@@ -79,6 +79,7 @@ public partial class ReportView : UserControl
             this.ReportDatePicker.SelectedDate = report.ReportDate.Date;
             this.ErrorText.Text = string.Empty;
             ReportWriter output = new ReportWriter();
+            report.SaveState();
             await report.Generate(output);
             if (report != this.Report)
             {

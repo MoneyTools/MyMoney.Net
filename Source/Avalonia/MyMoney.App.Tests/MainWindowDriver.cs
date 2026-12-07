@@ -242,12 +242,16 @@ public sealed class MainWindowDriver
         Dispatcher.UIThread.Post(TryAnswer, DispatcherPriority.Background);
     }
 
-    /// <summary>Runs queued UI work until <paramref name="condition"/> holds or <paramref name="timeoutMs"/> passes.</summary>
+    /// <summary>Runs queued UI work until <paramref name="condition"/> holds; fails the test if <paramref name="timeoutMs"/> passes first.</summary>
     public static void WaitUntil(Func<bool> condition, int timeoutMs = 10000)
     {
         Stopwatch watch = Stopwatch.StartNew();
-        while (!condition() && watch.ElapsedMilliseconds < timeoutMs)
+        while (!condition())
         {
+            if (watch.ElapsedMilliseconds >= timeoutMs)
+            {
+                Assert.Fail($"Timed out after {timeoutMs} ms waiting for a condition");
+            }
             Dispatcher.UIThread.RunJobs();
             Thread.Sleep(10);
         }

@@ -15,6 +15,7 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 using Walkabout.Data;
+using Walkabout.Ofx;
 using Walkabout.StockQuotes;
 using Walkabout.Utilities;
 using MoneyData = Walkabout.Data.MyMoney;
@@ -111,6 +112,9 @@ public partial class MainWindow : Window, IStatusService
             this.Transactions.QuoteCache = new StockQuoteCache(loaded, DownloadLog.Load(quotes).Item1);
             this.Transactions.Money = loaded;
             this.MenuReports.IsEnabled = true;
+            this.MenuImport.IsEnabled = true;
+            // copies of imported OFX files go next to the database, as in WPF
+            OfxRequest.OfxLogPath = Path.Combine(Path.GetDirectoryName(database.DatabasePath)!, "Logs");
             this.ShowTransactions();
             this.Accounts.Money = loaded;
             this.Categories.Money = loaded;
@@ -200,6 +204,18 @@ public partial class MainWindow : Window, IStatusService
     private void WireSidebar()
     {
         this.Accounts.Selected += this.ShowAccount;
+        this.Accounts.SelectionCleared += () => this.ShowTransactions().Clear();
+        this.Accounts.AccountChanged += account =>
+        {
+            if (account.Type == AccountType.Loan)
+            {
+                this.LoansPane.ShowAccount(account);
+            }
+            else
+            {
+                this.Transactions.Refresh();
+            }
+        };
         this.Categories.Selected += category => this.ShowTransactions().ShowCategory(category);
         this.Payees.Selected += payee => this.ShowTransactions().ShowPayee(payee);
         this.SecuritiesList.Selected += security => this.ShowTransactions().ShowSecurity(security);
@@ -223,6 +239,11 @@ public partial class MainWindow : Window, IStatusService
             this.RentPaymentsPane.Show(building, year, null);
         };
         this.RentPaymentsPane.ShowTransaction += this.ShowTransaction;
+        this.DownloadPane.ShowAccount += account =>
+        {
+            this.AccountsSection.IsExpanded = true;
+            this.ShowAccountTransactions(account);
+        };
     }
 
     /// <summary>Shows a loan account's payments (as WPF does), any other account's transactions.</summary>
@@ -330,7 +351,7 @@ public partial class MainWindow : Window, IStatusService
 
     /// <summary>The views that take the content area, one at a time.</summary>
     private Control[] Panes =>
-        [this.Transactions, this.ReportPane, this.SecuritiesPane, this.CurrenciesPane, this.AliasesPane, this.LoansPane, this.RentSummaryPane, this.RentPaymentsPane];
+        [this.Transactions, this.ReportPane, this.SecuritiesPane, this.CurrenciesPane, this.AliasesPane, this.LoansPane, this.RentSummaryPane, this.RentPaymentsPane, this.DownloadPane];
 
     /// <summary>
     /// Shows <paramref name="pane"/> in the content area, committing any edit in the one it replaces.
@@ -378,10 +399,24 @@ public partial class MainWindow : Window, IStatusService
     }
 
     /// <summary>Shows <paramref name="report"/> in place of the transactions.</summary>
+    /// <summary>Where reports keep their options: Reports next to the database, as in WPF.</summary>
+    private string? ReportsFolder
+    {
+        get
+        {
+            string? path = this.database?.DatabasePath;
+            return string.IsNullOrEmpty(path) ? null : Path.Combine(Path.GetDirectoryName(path)!, "Reports");
+        }
+    }
+
     public Task ShowReportAsync(Reports.Report report)
     {
         this.ShowPane(this.ReportPane);
         report.Navigate += this.OnReportNavigate;
+        if (report.StateFolder == null)
+        {
+            report.LoadState(this.ReportsFolder);
+        }
         return this.ReportPane.ShowAsync(report);
     }
 
@@ -488,15 +523,14 @@ public partial class MainWindow : Window, IStatusService
     {
         if (this.money != null)
         {
-            string? path = this.database?.DatabasePath;
-            string? folder = string.IsNullOrEmpty(path) ? null : Path.Combine(Path.GetDirectoryName(path)!, "Reports");
+            string? folder = this.ReportsFolder;
             await this.ShowReportAsync(new Reports.RetirementPlanReport(this.money, this.Transactions.QuoteCache, Reports.RetirementPlanState.Load(folder)) { StateFolder = folder });
         }
     }
 
     private async void OnReportCashFlowForecastClick(object? sender, RoutedEventArgs e)
     {
-        if (this.money != null)
+        if (this.money != null && this.Transactions.QuoteCache != null)
         {
             await this.ShowReportAsync(new Reports.CashFlowForecastReport(this.money, this.Transactions.QuoteCache));
         }
@@ -598,6 +632,88 @@ public partial class MainWindow : Window, IStatusService
             : $"{Path.GetFileName(this.database.DatabasePath)}{(value ? " — Edited" : "")} — MyMoney";
         this.SaveButton.IsEnabled = value;
         this.MenuSave.IsEnabled = value;
+    }
+
+    // ---------------------------------------------------------------- importing
+
+    /// <summary>File > Import: picks QIF, OFX/QFX or MyMoney XML files and imports them.</summary>
+    private async void OnImportClick(object? sender, RoutedEventArgs e)
+    {
+        if (this.money == null)
+        {
+            return;
+        }
+        IReadOnlyList<IStorageFile> files = await this.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+        {
+            Title = "Import",
+            AllowMultiple = true,
+            FileTypeFilter =
+            [
+                new FilePickerFileType("Bank downloads and exports") { Patterns = ["*.ofx", "*.qfx", "*.qif", "*.xml"] },
+                new FilePickerFileType("OFX files") { Patterns = ["*.ofx", "*.qfx"] },
+                new FilePickerFileType("QIF files") { Patterns = ["*.qif"] },
+                new FilePickerFileType("MyMoney XML files") { Patterns = ["*.xml"] },
+                FilePickerFileTypes.All,
+            ],
+        });
+        List<string> paths = files.Select(f => f.TryGetLocalPath()).OfType<string>().ToList();
+        if (paths.Count > 0)
+        {
+            await this.ImportFilesAsync(paths);
+        }
+    }
+
+    /// <summary>
+    /// Imports <paramref name="paths"/> into the open file (see <see cref="Importing.FileImport"/>). Afterwards it shows
+    /// what happened in the download pane when there were OFX files or errors (as WPF shows its download tab),
+    /// otherwise the account imported into.
+    /// </summary>
+    public async Task<Importing.FileImport?> ImportFilesAsync(IReadOnlyList<string> paths, Func<MoneyData, Account?, string?, Task<Account?>>? pickAccount = null)
+    {
+        if (this.money == null)
+        {
+            return null;
+        }
+        this.CommitAll();
+        this.ShowMessage("Importing…");
+        Importing.FileImport import = new Importing.FileImport(this.money, pickAccount);
+        await import.ImportAsync(paths);
+
+        this.Accounts.Refresh();
+        this.Payees.Refresh();
+        this.Categories.Refresh();
+        this.SecuritiesList.Refresh();
+        bool showResults = paths.Any(p => Path.GetExtension(p).ToLowerInvariant() is ".ofx" or ".qfx")
+            || import.Results.Any(r => r.IsError || r.Error != null);
+        if (showResults)
+        {
+            this.ShowPane(this.DownloadPane);
+            this.DownloadPane.Show(import.Results);
+        }
+        else if (import.LastAccount != null)
+        {
+            this.AccountsSection.IsExpanded = true;
+            this.ShowAccountTransactions(import.LastAccount);
+        }
+        this.ShowMessage(import.TransactionCount > 0 ? $"Loaded {import.TransactionCount} transactions" : "No new transactions");
+        return import;
+    }
+
+    /// <summary>Selects <paramref name="account"/> in the sidebar and shows it.</summary>
+    private void ShowAccountTransactions(Account account)
+    {
+        if (account.IsClosed && this.Accounts.ShowClosed == false)
+        {
+            this.Accounts.ShowClosed = true;
+        }
+        if (this.Accounts.SelectedAccount == account)
+        {
+            this.ShowAccount(account);
+        }
+        else
+        {
+            this.Accounts.SelectedAccount = account; // raises Selected, which shows it
+        }
     }
 
     private async void OnSaveClick(object? sender, RoutedEventArgs e) => await this.SaveAsync();

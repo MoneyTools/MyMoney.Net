@@ -10,6 +10,8 @@
         <MenuItem x:Name="MenuOpen" Header="_Open…" Click="OnOpenClick" />
         <MenuItem x:Name="MenuSave" Header="_Save" Click="OnSaveClick" IsEnabled="False" />
         <Separator />
+        <MenuItem x:Name="MenuImport" Header="_Import…" Click="OnImportClick" IsEnabled="False" />
+        <Separator />
         <MenuItem Header="_Close" Click="OnCloseClick" />
       </MenuItem>
       <MenuItem x:Name="MenuView" Header="_View" IsEnabled="False">
@@ -78,6 +80,7 @@
           <views:LoansView x:Name="LoansPane" IsVisible="False" />
           <views:RentSummaryView x:Name="RentSummaryPane" IsVisible="False" />
           <views:RentPaymentsView x:Name="RentPaymentsPane" IsVisible="False" />
+          <views:DownloadView x:Name="DownloadPane" IsVisible="False" />
         </Panel>
       </ContentControl>
     </Grid>

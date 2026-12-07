@@ -5,7 +5,16 @@
   <DockPanel>
     <CheckBox x:Name="ShowClosedBox" DockPanel.Dock="Bottom" Content="Show closed accounts" Margin="8,4"
               IsCheckedChanged="OnShowClosedChanged" />
-    <ListBox x:Name="AccountList" SelectionChanged="OnSelectionChanged">
+    <ListBox x:Name="AccountList" SelectionChanged="OnSelectionChanged" DoubleTapped="OnDoubleTapped">
+      <ListBox.ContextMenu>
+        <ContextMenu>
+          <MenuItem x:Name="AccountPropertiesItem" Header="_Properties…" Click="OnPropertiesClick" />
+          <Separator />
+          <MenuItem x:Name="NewAccountItem" Header="_New Account…" Click="OnNewAccountClick" />
+          <MenuItem x:Name="NewLoanItem" Header="New _Loan…" Click="OnNewLoanClick" />
+          <MenuItem x:Name="DeleteAccountItem" Header="Delete _Account" Click="OnDeleteClick" />
+        </ContextMenu>
+      </ListBox.ContextMenu>
       <ListBox.ItemTemplate>
         <DataTemplate x:DataType="data:Account">
           <Grid ColumnDefinitions="*,Auto">

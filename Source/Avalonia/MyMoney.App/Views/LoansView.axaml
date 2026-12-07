@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:data="clr-namespace:Walkabout.Data;assembly=MyMoney.Core"
              xmlns:views="clr-namespace:MyMoney.App.Views"
+             xmlns:charts="clr-namespace:MyMoney.App.Charts"
              x:Class="MyMoney.App.Views.LoansView">
   <UserControl.Resources>
     <views:ZeroToOpacityConverter x:Key="ZeroToOpacity" />
@@ -16,6 +17,8 @@
         <Button x:Name="LoanTransactionButton" Content="Go to transaction" Click="OnGoToTransactionClick" IsEnabled="False"
                 ToolTip.Tip="Show the transaction this payment comes from (F12)" />
         <Button x:Name="EditLoanButton" Content="Loan properties…" Click="OnEditLoanClick" IsEnabled="False" />
+        <Button x:Name="ExportLoanButton" Content="Export…" Click="OnExportClick" IsEnabled="False"
+                ToolTip.Tip="Save the payments as a CSV file" />
       </StackPanel>
       <TextBlock x:Name="LoanCaptionText" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
     </DockPanel>
@@ -24,6 +27,7 @@
       Bindings are Explicit and committed by OnCellEditEnding: the payment writes each value through to its transaction's
       split or its own record, so values are written once, then principal, interest and balances are recomputed.
     -->
+    <Grid RowDefinitions="*,4,220">
     <DataGrid x:Name="LoanGrid" x:DataType="data:LoanPaymentAggregation" CanUserSortColumns="False" GridLinesVisibility="Horizontal"
               BeginningEdit="OnBeginningEdit" CellEditEnding="OnCellEditEnding" CellEditEnded="OnCellEditEnded"
               SelectionChanged="OnSelectionChanged" KeyDown="OnGridKeyDown">
@@ -79,5 +83,17 @@
         </DataGridTemplateColumn>
       </DataGrid.Columns>
     </DataGrid>
+    <GridSplitter Grid.Row="1" ResizeDirection="Rows" />
+    <!-- WPF's Payments chart: principal and interest paid each year -->
+    <Panel Grid.Row="2">
+      <charts:BarChart x:Name="LoanChart" Padding="20,10,20,0" ShowLegend="True" />
+      <Grid ColumnDefinitions="Auto,Auto" RowDefinitions="Auto,Auto" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="10">
+        <TextBlock Text="Principal: " FontWeight="Bold" />
+        <TextBlock x:Name="LoanPrincipalTotal" Grid.Column="1" />
+        <TextBlock Grid.Row="1" Text="Interest: " FontWeight="Bold" />
+        <TextBlock x:Name="LoanInterestTotal" Grid.Row="1" Grid.Column="1" />
+      </Grid>
+    </Panel>
+    </Grid>
   </DockPanel>
 </UserControl>
