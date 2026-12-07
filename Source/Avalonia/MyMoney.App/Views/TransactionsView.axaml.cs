@@ -33,6 +33,17 @@ public partial class TransactionsView : UserControl
     public TransactionsView()
     {
         this.InitializeComponent();
+        // shortcuts work while a cell is being edited too, as in WPF
+        this.AddHandler(KeyDownEvent, this.OnShortcutKeyDown, RoutingStrategies.Tunnel);
+        this.QuickFilterBox.PropertyChanged += (_, e) =>
+        {
+            if (e.Property == TextBox.TextProperty)
+            {
+                this.OnQuickFilterChanged();
+            }
+        };
+        this.InitializeViewFilter();
+        this.UpdateMenu();
     }
 
     /// <summary>Raised with a message for the status bar (why an edit was refused, for example).</summary>
@@ -40,6 +51,49 @@ public partial class TransactionsView : UserControl
 
     /// <summary>Raised when a security is clicked in the portfolio.</summary>
     public event EventHandler<Security>? SecuritySelected;
+
+    /// <summary>
+    /// Raised to show an account, category, payee or security, selecting a transaction in it (View Transactions by…,
+    /// Go to related transaction). With no handler the view shows it itself.
+    /// </summary>
+    public event Action<object, Transaction?>? NavigateRequested;
+
+    /// <summary>Raised by Rename Payee.</summary>
+    public event Action<Payee>? RenamePayeeRequested;
+
+    /// <summary>Raised by View Security.</summary>
+    public event Action<Security>? ViewSecurityRequested;
+
+    /// <summary>Raised after other rows are shown (another account, category..., or a filter): the main window updates its charts.</summary>
+    public event Action? RowsShown;
+
+    /// <summary>What kind of view this is (the trend graph sums amounts differently for each, as in WPF).</summary>
+    public Walkabout.Views.TransactionViewName ViewName => this.Subject switch
+    {
+        Category => Walkabout.Views.TransactionViewName.ByCategory,
+        Payee => Walkabout.Views.TransactionViewName.ByPayee,
+        Security => Walkabout.Views.TransactionViewName.BySecurity,
+        null when this.Account != null => Walkabout.Views.TransactionViewName.Account,
+        null => Walkabout.Views.TransactionViewName.None,
+        _ => Walkabout.Views.TransactionViewName.Custom,
+    };
+
+    /// <summary>Selects <paramref name="t"/> (or the row standing for it) when it is shown, and scrolls to it.</summary>
+    public void SelectRow(Transaction t)
+    {
+        Transaction? row = this.Rows.FirstOrDefault(r => r == t) ?? this.Rows.FirstOrDefault(r => r.Related == t);
+        if (row != null)
+        {
+            this.TransactionGrid.SelectedItem = row;
+            this.TransactionGrid.ScrollIntoView(row, null);
+        }
+    }
+
+    /// <summary>Raised after Category Properties saved a change.</summary>
+    public event Action? CategoriesChanged;
+
+    /// <summary>The attachments of the open file: Move takes a transaction's attachments along.</summary>
+    public Walkabout.Attachments.AttachmentManager? Attachments { get; set; }
 
     /// <summary>Prices for the portfolio: today's from the securities, past ones from the downloaded quote history.</summary>
     public StockQuoteCache? QuoteCache { get; set; }
@@ -84,6 +138,7 @@ public partial class TransactionsView : UserControl
         this.ShowSplits(null);
         this.UpdateButtons();
         this.UpdatePane();
+        this.RowsShown?.Invoke();
     }
 
     /// <summary>Shows <paramref name="account"/>'s transactions, selecting <paramref name="select"/> when given.</summary>
@@ -93,6 +148,7 @@ public partial class TransactionsView : UserControl
         {
             return;
         }
+        this.ClearDateRangeFor(account, null);
         this.Account = account;
         this.Subject = null;
         this.CaptionText.Text = account.Name;
@@ -108,49 +164,53 @@ public partial class TransactionsView : UserControl
         {
             return;
         }
+        this.ClearDateRangeFor(null, transactions);
         this.Account = null;
         this.Subject = transactions;
         this.CaptionText.Text = caption;
         this.Show(transactions, false, transactions.Any(t => t.Account?.IsInvestmentAccount == true), acrossAccounts: true, null);
     }
 
-    /// <summary>Shows the transactions in <paramref name="category"/> and its subcategories.</summary>
-    public void ShowCategory(Category category)
+    /// <summary>Shows the transactions in <paramref name="category"/> and its subcategories, selecting <paramref name="select"/>.</summary>
+    public void ShowCategory(Category category, Transaction? select = null)
     {
         if (this.money == null)
         {
             return;
         }
+        this.ClearDateRangeFor(null, category);
         this.Account = null;
         this.Subject = category;
         this.CaptionText.Text = $"Category: {category.Name}";
-        this.Show(this.money.Transactions.GetTransactionsByCategory(category, null), false, false, acrossAccounts: true, null);
+        this.Show(this.money.Transactions.GetTransactionsByCategory(category, null), false, false, acrossAccounts: true, select);
     }
 
-    /// <summary>Shows the transactions with <paramref name="payee"/>.</summary>
-    public void ShowPayee(Payee payee)
+    /// <summary>Shows the transactions with <paramref name="payee"/>, selecting <paramref name="select"/>.</summary>
+    public void ShowPayee(Payee payee, Transaction? select = null)
     {
         if (this.money == null)
         {
             return;
         }
+        this.ClearDateRangeFor(null, payee);
         this.Account = null;
         this.Subject = payee;
         this.CaptionText.Text = $"Payee: {payee.Name}";
-        this.Show(this.money.Transactions.GetTransactionsByPayee(payee, null), false, false, acrossAccounts: true, null);
+        this.Show(this.money.Transactions.GetTransactionsByPayee(payee, null), false, false, acrossAccounts: true, select);
     }
 
-    /// <summary>Shows the investment transactions in <paramref name="security"/>.</summary>
-    public void ShowSecurity(Security security)
+    /// <summary>Shows the investment transactions in <paramref name="security"/>, selecting <paramref name="select"/>.</summary>
+    public void ShowSecurity(Security security, Transaction? select = null)
     {
         if (this.money == null)
         {
             return;
         }
+        this.ClearDateRangeFor(null, security);
         this.Account = null;
         this.Subject = security;
         this.CaptionText.Text = $"Security: {security.Name}{(string.IsNullOrEmpty(security.Symbol) ? "" : $" ({security.Symbol})")}";
-        this.Show(this.money.Transactions.GetTransactionsBySecurity(security, null), false, true, acrossAccounts: true, null);
+        this.Show(this.money.Transactions.GetTransactionsBySecurity(security, null), false, true, acrossAccounts: true, select);
     }
 
     /// <summary>Shows what is shown again, for example after transactions were added elsewhere.</summary>
@@ -183,9 +243,78 @@ public partial class TransactionsView : UserControl
         this.TransactionGrid.CommitEdit();
     }
 
-    private void Show(IList<Transaction> rows, bool readOnly, bool investment, bool acrossAccounts, Transaction? select)
+    /// <summary>What Show was last given, so the quick filter can apply again.</summary>
+    private (IList<Transaction> Rows, bool ReadOnly, bool Investment, bool AcrossAccounts) shown = ([], true, false, false);
+
+    /// <summary>What a search across accounts (*) replaced, to show again when the search is cleared.</summary>
+    private (Account? Account, object? Subject, string? Caption)? beforeSearch;
+
+    /// <summary>The quick filter (WPF's): empty shows every row.</summary>
+    public string QuickFilter
+    {
+        get => this.QuickFilterBox.Text ?? string.Empty;
+        set => this.QuickFilterBox.Text = value;
+    }
+
+    /// <summary>Puts the cursor in the quick filter (Edit > Find).</summary>
+    public void FocusQuickFilter()
+    {
+        this.QuickFilterBox.Focus();
+        this.QuickFilterBox.SelectAll();
+    }
+
+    private void OnQuickFilterChanged()
+    {
+        if (this.money == null)
+        {
+            return;
+        }
+        string filter = this.QuickFilter.Trim();
+        if (filter.StartsWith('*'))
+        {
+            // across every account, as in WPF
+            string text = filter[1..].Trim();
+            if (text.Length > 0)
+            {
+                this.beforeSearch ??= (this.Account, this.Subject, this.CaptionText.Text);
+                this.Account = null;
+                this.Subject = null;
+                this.CaptionText.Text = $"Search: {text}";
+                this.Show(new TransactionFilterList(this.money.Transactions.GetAllTransactionsByDate(), true, true, text), false,
+                    false, acrossAccounts: true, this.TransactionGrid.SelectedItem as Transaction, filtered: true);
+            }
+            return;
+        }
+        if (this.beforeSearch is var (account, subject, caption))
+        {
+            this.Account = account;
+            this.Subject = subject;
+            this.CaptionText.Text = caption;
+        }
+        this.ShowAgain();
+    }
+
+    /// <summary>Shows the same rows again through the filters (after one changed).</summary>
+    private void ShowAgain()
+    {
+        (IList<Transaction> rows, bool readOnly, bool investment, bool acrossAccounts) = this.shown;
+        this.Show(rows, readOnly, investment, acrossAccounts, this.TransactionGrid.SelectedItem as Transaction);
+    }
+
+    private void Show(IList<Transaction> rows, bool readOnly, bool investment, bool acrossAccounts, Transaction? select, bool filtered = false)
     {
         this.TransactionGrid.CommitEdit();
+        if (!filtered)
+        {
+            this.shown = (rows, readOnly, investment, acrossAccounts);
+            this.beforeSearch = null;
+            rows = this.ApplyViewFilter(rows);
+            string filter = this.QuickFilter.Trim();
+            if (filter.Length > 0 && !filter.StartsWith('*'))
+            {
+                rows = new TransactionFilterList(rows, acrossAccounts, investment, filter);
+            }
+        }
         this.TransactionGrid.ItemsSource = rows;
         this.TransactionGrid.IsReadOnly = readOnly;
         foreach (DataGridColumn column in this.TransactionGrid.Columns)
@@ -198,14 +327,16 @@ public partial class TransactionsView : UserControl
                 _ => column.IsVisible,
             };
         }
-        if (select != null)
+        // a split shows in a category or payee view as a stand-in row whose Related is the transaction
+        Transaction? row = select == null ? null : rows.FirstOrDefault(r => r == select) ?? rows.FirstOrDefault(r => r.Related == select);
+        if (row != null)
         {
-            this.TransactionGrid.SelectedItem = select;
-            this.TransactionGrid.ScrollIntoView(select, null);
+            this.TransactionGrid.SelectedItem = row;
+            this.TransactionGrid.ScrollIntoView(row, null);
         }
         this.UpdateButtons();
         this.ShowSplits(this.TransactionGrid.SelectedItem as Transaction);
-        this.UpdatePane();
+        this.UpdatePane();        this.RowsShown?.Invoke();
     }
 
     // ---------------------------------------------------------------- portfolio
@@ -285,7 +416,17 @@ public partial class TransactionsView : UserControl
     {
         this.UpdateButtons();
         this.ShowSplits(this.TransactionGrid.SelectedItem as Transaction);
+        this.SelectedRowChanged?.Invoke(this.SelectedRow);
     }
+
+    /// <summary>The selected row (a split's stand-in row stands for its transaction).</summary>
+    public Transaction? SelectedRow => this.TransactionGrid.SelectedItem is Transaction t ? (t.IsFake && t.Related != null ? t.Related : t) : null;
+
+    /// <summary>Raised when another row is selected (Back returns to it).</summary>
+    public event Action<Transaction?>? SelectedRowChanged;
+
+    /// <summary>The caption over the rows (an account's name, "Category: …").</summary>
+    public string Caption => this.CaptionText.Text ?? string.Empty;
 
     private void UpdateButtons()
     {
@@ -294,6 +435,7 @@ public partial class TransactionsView : UserControl
         this.NewButton.IsEnabled = editable;
         this.DeleteButton.IsEnabled = editable && selected != null;
         this.SplitButton.IsEnabled = !this.TransactionGrid.IsReadOnly && selected is { IsSplit: false, IsFake: false, IsReadOnly: false };
+        this.UpdateMenu();
     }
 
     // ---------------------------------------------------------------- splits
@@ -316,6 +458,7 @@ public partial class TransactionsView : UserControl
         this.RemoveSplitsButton.IsEnabled = !readOnly;
         this.SplitsPanel.IsVisible = true;
         this.UpdateUnassigned(t);
+        this.UpdateSplitMenu();
     }
 
     /// <summary>
@@ -547,6 +690,7 @@ public partial class TransactionsView : UserControl
             return;
         }
         this.TransactionGrid.CommitEdit();
+        this.QuickFilterBox.Text = string.Empty; // the new row must show
         Transaction t = this.money.Transactions.NewTransaction(account); // dated now
         this.money.Transactions.AddTransaction(t);
         this.ShowAccount(account, t);

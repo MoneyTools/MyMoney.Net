@@ -1,0 +1,20 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="MyMoney.App.Dialogs.RecategorizeDialog"
+        Title="Recategorize All" Width="440" SizeToContent="Height" CanResize="False"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
+  <StackPanel Margin="16" Spacing="10">
+    <TextBlock Text="Please enter the new category you would like to use on ALL the transactions in this view:" TextWrapping="Wrap" />
+    <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" RowSpacing="8" ColumnSpacing="12">
+      <TextBlock Text="From category:" VerticalAlignment="Center" HorizontalAlignment="Right" />
+      <TextBlock x:Name="FromCategoryText" Grid.Column="1" VerticalAlignment="Center" />
+      <TextBlock Grid.Row="1" Text="To category:" VerticalAlignment="Center" HorizontalAlignment="Right" />
+      <AutoCompleteBox x:Name="ToCategoryBox" Grid.Row="1" Grid.Column="1" FilterMode="Contains" MinimumPrefixLength="0" MaxDropDownHeight="300" />
+    </Grid>
+    <TextBlock x:Name="RecategorizeErrorText" Foreground="IndianRed" TextWrapping="Wrap" IsVisible="False" />
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+      <Button x:Name="RecategorizeOkButton" Content="_OK" IsDefault="True" Click="OnOkClick" MinWidth="80" />
+      <Button Content="_Cancel" IsCancel="True" Click="OnCancelClick" MinWidth="80" />
+    </StackPanel>
+  </StackPanel>
+</Window>

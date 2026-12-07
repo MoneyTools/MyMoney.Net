@@ -57,7 +57,7 @@ public static class Modal
     }
 
     /// <summary>The app's active window, else its main window, if one is showing.</summary>
-    private static Window? GetOwner()
+    internal static Window? GetOwner()
     {
         if (Avalonia.Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {

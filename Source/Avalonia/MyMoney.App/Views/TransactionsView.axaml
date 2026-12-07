@@ -18,6 +18,17 @@
                 ToolTip.Tip="Divide the selected transaction across several categories or payees" />
         <Button x:Name="DeleteButton" Content="Delete" Click="OnDeleteClick" IsEnabled="False" />
       </StackPanel>
+      <ComboBox x:Name="ViewFilterCombo" DockPanel.Dock="Right" Width="140" Margin="0,0,8,0"
+                ToolTip.Tip="Which transactions to show" />
+      <!-- WPF's quick filter: narrows the rows shown; starting with * searches every account. -->
+      <TextBox x:Name="QuickFilterBox" DockPanel.Dock="Right" Width="220" Margin="0,0,12,0" Watermark="Search (* for all accounts)"
+               ToolTip.Tip="Show only matching transactions: words, &quot;quoted text&quot;, amounts, and/or/not. Start with * to search every account." />
+      <!-- The category picked in the Incomes or Expenses chart (WPF's category filter): only its rows show. -->
+      <Button x:Name="CategoryFilterButton" DockPanel.Dock="Right" Margin="0,0,8,0" IsVisible="False" Click="OnClearCategoryFilterClick"
+              ToolTip.Tip="Show every category again" />
+      <!-- The dates picked in the History chart (WPF's history filter): only rows in that period show. -->
+      <Button x:Name="DateRangeButton" DockPanel.Dock="Right" Margin="0,0,8,0" IsVisible="False" Click="OnClearDateRangeClick"
+              ToolTip.Tip="Show every date again" />
       <TextBlock x:Name="CaptionText" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
     </DockPanel>
     <!-- Investment accounts: their transactions, or their portfolio. -->
@@ -41,7 +52,16 @@
           <TextBlock x:Name="UnassignedText" Margin="16,0,0,0" VerticalAlignment="Center" />
         </DockPanel>
         <DataGrid x:Name="SplitGrid" x:DataType="data:Split" CanUserSortColumns="False" GridLinesVisibility="Horizontal"
-                  BeginningEdit="OnSplitBeginningEdit" CellEditEnding="OnCellEditEnding" RowEditEnded="OnSplitRowEditEnded">
+                  BeginningEdit="OnSplitBeginningEdit" CellEditEnding="OnCellEditEnding" RowEditEnded="OnSplitRowEditEnded" SelectionChanged="OnSplitSelected">
+          <DataGrid.ContextMenu>
+            <ContextMenu>
+              <MenuItem x:Name="CopySplitsItem" Header="_Copy All Splits" Click="OnCopySplitsClick" />
+              <MenuItem x:Name="PasteSplitsItem" Header="_Paste All Splits" Click="OnPasteSplitsClick" />
+              <MenuItem x:Name="DeleteSplitItem" Header="_Delete Split" Click="OnDeleteSplitClick" />
+              <Separator />
+              <MenuItem x:Name="SplitGotoRelatedItem" Header="_Go to related transaction" InputGesture="F12" Click="OnGotoRelatedClick" />
+            </ContextMenu>
+          </DataGrid.ContextMenu>
           <DataGrid.Columns>
             <app:DataGridAutoCompleteColumn Header="Payee" Width="2*" MinWidth="120"
                                             Binding="{Binding PayeeOrTransferCaption, UpdateSourceTrigger=Explicit}" />
@@ -62,6 +82,34 @@
               IsReadOnly="True" CanUserSortColumns="True" GridLinesVisibility="Horizontal"
               BeginningEdit="OnBeginningEdit" CellEditEnding="OnCellEditEnding" RowEditEnded="OnRowEditEnded" SelectionChanged="OnTransactionSelected"
               KeyDown="OnGridKeyDown">
+      <!-- Ported from the WPF transactions menu. Items are enabled for the selected row as it changes (UpdateMenu). -->
+      <DataGrid.ContextMenu>
+        <ContextMenu>
+          <MenuItem x:Name="AcceptItem" Header="Toggle _Accept" InputGesture="Ctrl+Space" Click="OnAcceptClick" />
+          <MenuItem x:Name="AcceptAllItem" Header="Accept All" Click="OnAcceptAllClick" />
+          <MenuItem x:Name="VoidItem" Header="Toggle _Void" Click="OnVoidClick" />
+          <MenuItem x:Name="SplitsItem" Header="_Splits…" Click="OnSplitClick" />
+          <MenuItem x:Name="RenamePayeeItem" Header="_Rename Payee…" Click="OnRenamePayeeClick" />
+          <MenuItem x:Name="LookupPayeeItem" Header="_Lookup Payee" InputGesture="F3" Click="OnLookupPayeeClick" />
+          <MenuItem x:Name="RecategorizeItem" Header="Recategori_ze all…" Click="OnRecategorizeClick" />
+          <MenuItem x:Name="SetTaxDateItem" Header="Set _Tax Date…" Click="OnSetTaxDateClick" />
+          <Separator />
+          <MenuItem x:Name="DeleteItem" Header="_Delete" Click="OnDeleteClick" />
+          <MenuItem x:Name="MoveItem" Header="Move…" Click="OnMoveClick" />
+          <Separator />
+          <MenuItem x:Name="GotoRelatedItem" Header="_Go to related transaction" InputGesture="F12" Click="OnGotoRelatedClick" />
+          <MenuItem x:Name="GotoStatementItem" Header="Go to state_ment" Click="OnGotoStatementClick" />
+          <Separator />
+          <MenuItem x:Name="ByAccountItem" Header="V_iew Transactions by Account" InputGesture="F8" Click="OnByAccountClick" />
+          <MenuItem x:Name="ByCategoryItem" Header="View Transactions by _Category" InputGesture="F7" Click="OnByCategoryClick" />
+          <MenuItem x:Name="ByPayeeItem" Header="View Transactions by _Payee" InputGesture="F6" Click="OnByPayeeClick" />
+          <MenuItem x:Name="BySecurityItem" Header="View Transactions by S_ecurity" InputGesture="F5" Click="OnBySecurityClick" />
+          <MenuItem x:Name="ViewSecurityItem" Header="View _Security" Click="OnViewSecurityClick" />
+          <MenuItem x:Name="CategoryPropertiesItem" Header="Categor_y Properties…" Click="OnCategoryPropertiesClick" />
+          <Separator />
+          <MenuItem x:Name="ExportItem" Header="Export…" Click="OnExportClick" />
+        </ContextMenu>
+      </DataGrid.ContextMenu>
       <DataGrid.Columns>
         <!-- Views across accounts only (Tag="Multi"): category, payee and security views. -->
         <DataGridTextColumn Header="Account" Tag="Multi" IsVisible="False" Width="140" Binding="{Binding Account.Name}" IsReadOnly="True" />

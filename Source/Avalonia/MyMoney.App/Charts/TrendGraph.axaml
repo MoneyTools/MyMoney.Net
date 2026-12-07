@@ -1,0 +1,23 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:charts="using:MyMoney.App.Charts"
+             x:Class="MyMoney.App.Charts.TrendGraph">
+  <UserControl.ContextMenu>
+    <ContextMenu x:Name="TrendMenu">
+      <MenuItem x:Name="TrendYearToDateItem" Header="Year to date" ToggleType="CheckBox" Click="OnYearToDateClick" />
+      <MenuItem x:Name="TrendShowAllItem" Header="Show all" ToggleType="CheckBox" Click="OnShowAllClick" />
+      <MenuItem x:Name="TrendNextItem" Header="Next" InputGesture="Ctrl+F2" Click="OnNextClick" />
+      <MenuItem x:Name="TrendPreviousItem" Header="Previous" InputGesture="Ctrl+F1" Click="OnPreviousClick" />
+      <Separator />
+      <MenuItem x:Name="TrendSetRangeItem" Header="Custom range…" Click="OnSetRangeClick" />
+      <MenuItem x:Name="TrendZoomInItem" Header="Zoom in" InputGesture="Ctrl+Add" Click="OnZoomInClick" />
+      <MenuItem x:Name="TrendZoomOutItem" Header="Zoom out" InputGesture="Ctrl+Subtract" Click="OnZoomOutClick" />
+      <Separator />
+      <MenuItem x:Name="TrendAddSeriesItem" Header="Add series" Click="OnAddSeriesClick" />
+      <MenuItem x:Name="TrendRemoveSeriesItem" Header="Remove series" Click="OnRemoveSeriesClick" />
+      <Separator />
+      <MenuItem x:Name="TrendExportItem" Header="Export…" Click="OnExportClick" />
+    </ContextMenu>
+  </UserControl.ContextMenu>
+  <charts:AreaChart x:Name="Chart" Stacked="False" Padding="4" />
+</UserControl>

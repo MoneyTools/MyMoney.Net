@@ -1,0 +1,19 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="MyMoney.App.Dialogs.DateRangeDialog"
+        Title="Range" Width="360" SizeToContent="Height" CanResize="False"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
+  <StackPanel Margin="16" Spacing="10">
+    <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" ColumnSpacing="10" RowSpacing="8">
+      <TextBlock Text="_Start:" VerticalAlignment="Center" />
+      <CalendarDatePicker x:Name="StartDateBox" Grid.Column="1" HorizontalAlignment="Stretch" />
+      <TextBlock Grid.Row="1" Text="_End:" VerticalAlignment="Center" />
+      <CalendarDatePicker x:Name="EndDateBox" Grid.Row="1" Grid.Column="1" HorizontalAlignment="Stretch" />
+    </Grid>
+    <TextBlock x:Name="RangeErrorText" Foreground="Red" IsVisible="False" Text="The end must come after the start." />
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+      <Button x:Name="RangeOkButton" Content="_OK" IsDefault="True" Click="OnOkClick" MinWidth="80" />
+      <Button Content="_Cancel" IsCancel="True" Click="OnCancelClick" MinWidth="80" />
+    </StackPanel>
+  </StackPanel>
+</Window>

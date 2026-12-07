@@ -22,6 +22,8 @@ public partial class App : Application
         MessageBoxEx.Handler = MessageDialog.Show;
         // the CSV importer's column-mapping dialog
         Walkabout.Dialogs.CsvImportDialog.Handler = Dialogs.CsvMapDialog.Show;
+        // the save picker of exports
+        Microsoft.Win32.SaveFileDialog.Handler = Dialogs.SaveFilePicker.Ask;
         // the core's log (the OFX code needs one), in the same folder as the WPF app's
         if (Log.Instance == null)
         {
@@ -32,7 +34,11 @@ public partial class App : Application
 
         if (this.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
-            string? fileToOpen = desktop.Args is { Length: > 0 } args ? args[0] : null;
+            // the app's settings (recent files, last file): the desktop app only, so tests never touch them
+            AppSettings.Load();
+            // a file on the command line, else the one open last time, as in WPF
+            string? last = AppSettings.Current?.Database;
+            string? fileToOpen = desktop.Args is { Length: > 0 } args ? args[0] : File.Exists(last) ? last : null;
             desktop.MainWindow = new MainWindow(fileToOpen);
         }
         base.OnFrameworkInitializationCompleted();

@@ -1,0 +1,23 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:charts="using:MyMoney.App.Charts"
+             x:Class="MyMoney.App.Charts.CategoryChart">
+  <UserControl.ContextMenu>
+    <ContextMenu>
+      <MenuItem x:Name="CategoryExportItem" Header="Export…" Click="OnExportClick" />
+    </ContextMenu>
+  </UserControl.ContextMenu>
+  <Grid ColumnDefinitions="*,Auto">
+    <charts:PieChart x:Name="Pie" Margin="10" />
+    <DockPanel Grid.Column="1" Width="300" Margin="0,10,10,10">
+      <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,0,14,6">
+        <TextBlock Text="Total: " FontWeight="Bold" />
+        <TextBlock x:Name="TotalText" />
+      </StackPanel>
+      <!-- WPF's ChartLegend: uncheck a category to leave it out, click its name to see its subcategories. -->
+      <ScrollViewer>
+        <StackPanel x:Name="LegendPanel" Spacing="2" />
+      </ScrollViewer>
+    </DockPanel>
+  </Grid>
+</UserControl>

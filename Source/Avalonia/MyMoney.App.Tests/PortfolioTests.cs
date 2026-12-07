@@ -161,6 +161,13 @@ public class PortfolioTests
     /// <summary>Clicks <paramref name="target"/> at <paramref name="point"/> (in its own coordinates) with the headless mouse.</summary>
     private static void Click(MainWindowDriver app, Visual target, Point point)
     {
+        // the chart tabs under the view leave less room: scroll the target to the top of the report first
+        if (target.FindAncestorOfType<ScrollViewer>() is { Content: Visual content } scroller
+            && target.TranslatePoint(point, content) is Point inContent)
+        {
+            scroller.Offset = new Vector(scroller.Offset.X, Math.Max(0, inContent.Y - 20));
+            MainWindowDriver.Settle(50);
+        }
         Point at = target.TranslatePoint(point, app.Window)!.Value;
         app.Window.MouseMove(at);
         app.Window.MouseDown(at, MouseButton.Left);

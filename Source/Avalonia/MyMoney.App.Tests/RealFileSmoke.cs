@@ -159,4 +159,107 @@ public class RealFileSmoke
             TestContext.Out.WriteLine($"changed: split={t.IsSplit} investment={t.Investment != null} transfer={t.Transfer != null} status={t.Status}");
         }
     }
+
+    /// <summary>
+    /// On a COPY of the real file: balances the busiest bank account, cancels (nothing may change), and searches every
+    /// account. Counts and timings only.
+    /// </summary>
+    [AvaloniaTest]
+    public void BalanceCancelAndSearch()
+    {
+        string path = Environment.GetEnvironmentVariable("REAL_FILE")!;
+        Assert.That(path, Does.Contain("scratchpad"), "only ever on a copy");
+        MainWindowDriver app = new MainWindowDriver(path);
+        Account busiest = app.Accounts.Items.OfType<Account>()
+            .Where(a => a.Type is AccountType.Checking or AccountType.Savings or AccountType.Credit)
+            .OrderByDescending(a => app.Money.Transactions.GetTransactionsFrom(a).Count).First();
+        TestContext.Out.WriteLine($"after open: edited={app.Window.Title?.Contains("Edited")}");
+        string? firstChange = null;
+        app.Money.Changed += (_, e) =>
+        {
+            for (ChangeEventArgs? c = e; c != null && firstChange == null; c = c.Next)
+            {
+                if (c.ChangeType is ChangeType.Changed or ChangeType.Inserted or ChangeType.Deleted && c.Item is not Walkabout.Data.MyMoney)
+                {
+                    firstChange = $"{c.Item?.GetType().Name}.{c.Name} {c.ChangeType}";
+                }
+            }
+        };
+        Dictionary<Transaction, (TransactionStatus, DateTime?)> before = app.Money.Transactions.GetTransactionsFrom(busiest)
+            .ToDictionary(t => t, t => (t.Status, t.ReconciledDate));
+        app.SelectAccount(busiest.Name);
+
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        app.Accounts.ContextMenu!.Items.OfType<Avalonia.Controls.MenuItem>().Single(i => (string?)i.Header == "_Balance account")
+            .RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Avalonia.Controls.MenuItem.ClickEvent));
+        MainWindowDriver.Settle();
+        TestContext.Out.WriteLine($"balance start: {watch.ElapsedMilliseconds} ms, account transactions={before.Count}, rows shown={app.Rows.Count}, " +
+            $"done enabled={app.Get<Avalonia.Controls.Button>("BalanceDoneButton").IsEnabled}");
+
+        watch.Restart();
+        app.Click("BalanceCancelButton");
+        int changed = before.Count(p => (p.Key.Status, p.Key.ReconciledDate) != p.Value || p.Key.IsReconciling);
+        TestContext.Out.WriteLine($"cancel: {watch.ElapsedMilliseconds} ms, changed transactions={changed}, edited={app.Window.Title?.Contains("Edited")}, first change={firstChange}");
+        Assert.That(changed, Is.EqualTo(0));
+
+        watch.Restart();
+        app.Get<MyMoney.App.Views.TransactionsView>("Transactions").QuickFilter = "*a";
+        MainWindowDriver.Settle();
+        TestContext.Out.WriteLine($"search every account: {watch.ElapsedMilliseconds} ms, rows={app.Rows.Count}");
+        Assert.That(MyMoney.App.Dialogs.Modal.OpenDialogs, Is.Empty);
+    }
+
+    [AvaloniaTest]
+    public void TrendGraphOfEveryAccount()
+    {
+        string path = Environment.GetEnvironmentVariable("REAL_FILE")!;
+        Assert.That(path, Does.Contain("scratchpad"), "only ever on a copy");
+        MainWindowDriver app = new MainWindowDriver(path);
+        MyMoney.App.Charts.TrendGraph graph = app.Window.FindControl<MyMoney.App.Charts.TrendGraph>("TransactionGraph")!;
+        foreach (Account a in app.Accounts.Items.OfType<Account>().ToList())
+        {
+            var watch = System.Diagnostics.Stopwatch.StartNew();
+            app.SelectAccount(a.Name);
+            while (graph.Generator == null && watch.ElapsedMilliseconds < 60000)
+            {
+                MainWindowDriver.Settle(20);
+            }
+            TestContext.Out.WriteLine($"{a.Type}: {watch.ElapsedMilliseconds} ms, transactions={app.Rows.Count}, days={graph.SelectedSeries?.Values.Count ?? 0}, generator={graph.Generator?.GetType().Name}");
+        }
+        TestContext.Out.WriteLine($"edited={app.Window.Title?.Contains("Edited")}");
+        Assert.That(app.Window.Title, Does.Not.Contain("Edited"));
+    }
+
+    [AvaloniaTest]
+    public void ChartTabsOnTheBusiestAccountAndCategory()
+    {
+        string path = Environment.GetEnvironmentVariable("REAL_FILE")!;
+        Assert.That(path, Does.Contain("scratchpad"), "only ever on a copy");
+        MainWindowDriver app = new MainWindowDriver(path);
+        Account busiest = app.Accounts.Items.OfType<Account>()
+            .OrderByDescending(a => app.Money.Transactions.GetTransactionsFrom(a).Count).First();
+        Category biggest = app.Money.Categories.GetRootCategories()
+            .OrderByDescending(c => app.Money.Transactions.GetTransactionsByCategory(c, null).Count).First();
+        Avalonia.Controls.TabControl tabs = app.Window.FindControl<Avalonia.Controls.TabControl>("ChartTabs")!;
+        void Time(string what)
+        {
+            foreach (string tab in new[] { "TabTrends", "TabHistory", "TabIncomes", "TabExpenses" })
+            {
+                var watch = System.Diagnostics.Stopwatch.StartNew();
+                tabs.SelectedItem = app.Window.FindControl<Avalonia.Controls.TabItem>(tab);
+                MainWindowDriver.Settle(20);
+                TestContext.Out.WriteLine($"{what} {tab}: {watch.ElapsedMilliseconds} ms");
+            }
+        }
+        app.SelectAccount(busiest.Name);
+        TestContext.Out.WriteLine($"account rows={app.Rows.Count}, history columns={app.Window.FindControl<MyMoney.App.Charts.HistoryChart>("HistoryChart")!.Columns.Count}");
+        Time("account");
+        app.OpenSection("CATEGORIES");
+        app.Get<Avalonia.Controls.TreeView>("CategoryTree").SelectedItem = biggest;
+        MainWindowDriver.Settle();
+        TestContext.Out.WriteLine($"category rows={app.Rows.Count}");
+        Time("category");
+        TestContext.Out.WriteLine($"slices={app.Window.FindControl<MyMoney.App.Charts.CategoryChart>("PieChartExpenses")!.Slices.Count}, edited={app.Window.Title?.Contains("Edited")}");
+        Assert.That(app.Window.Title, Does.Not.Contain("Edited"));
+    }
 }

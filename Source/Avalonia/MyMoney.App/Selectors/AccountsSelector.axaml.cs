@@ -44,6 +44,15 @@ public partial class AccountsSelector : UserControl
     /// <summary>Raised by Edit CSV Mapping… with the selected account.</summary>
     public event Action<Account>? EditCsvMappingRequested;
 
+    /// <summary>Raised by Balance account.</summary>
+    public event Action<Account>? BalanceRequested;
+
+    /// <summary>Raised by View Transfers To This Account.</summary>
+    public event Action<Account>? ViewTransfersRequested;
+
+    /// <summary>The first month of the file's fiscal year (0 for January), for TXF exports. Set by the window.</summary>
+    public Func<int>? FiscalYearStart { get; set; }
+
     /// <summary>Whether an account has a saved CSV mapping (Edit CSV Mapping… is enabled only then, as in WPF).</summary>
     public Func<Account, bool>? HasCsvMapping { get; set; }
 
@@ -183,6 +192,10 @@ public partial class AccountsSelector : UserControl
         this.ImportCsvItem.IsEnabled = hasAccount;
         this.EditCsvMappingItem.IsEnabled = hasAccount && this.HasCsvMapping?.Invoke(this.SelectedAccount!) == true;
         this.DeleteAccountItem.IsEnabled = hasAccount;
+        this.ViewTransfersItem.IsEnabled = hasAccount;
+        this.BalanceAccountItem.IsEnabled = hasAccount;
+        this.ExportAccountItem.IsEnabled = hasAccount;
+        this.ExportListItem.IsEnabled = hasFile;
         this.NewAccountItem.IsEnabled = hasFile;
         this.NewLoanItem.IsEnabled = hasFile;
     }
@@ -194,6 +207,38 @@ public partial class AccountsSelector : UserControl
         if (this.SelectedAccount is Account a)
         {
             this.ImportCsvRequested?.Invoke(a);
+        }
+    }
+
+    private void OnBalanceClick(object? sender, RoutedEventArgs e)
+    {
+        if (this.SelectedAccount is Account a)
+        {
+            this.BalanceRequested?.Invoke(a);
+        }
+    }
+
+    private void OnViewTransfersClick(object? sender, RoutedEventArgs e)
+    {
+        if (this.SelectedAccount is Account a)
+        {
+            this.ViewTransfersRequested?.Invoke(a);
+        }
+    }
+
+    private async void OnExportAccountClick(object? sender, RoutedEventArgs e)
+    {
+        if (this.money != null && this.SelectedAccount is Account a)
+        {
+            await Importing.AccountExport.ExportAccountAsync(this.money, a, this.FiscalYearStart?.Invoke() ?? 0);
+        }
+    }
+
+    private void OnExportListClick(object? sender, RoutedEventArgs e)
+    {
+        if (this.money != null)
+        {
+            Importing.AccountExport.ExportListPrompt(this.money);
         }
     }
 

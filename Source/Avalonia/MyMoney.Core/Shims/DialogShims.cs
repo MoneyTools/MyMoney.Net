@@ -102,3 +102,46 @@ namespace Walkabout.Dialogs
         }
     }
 }
+
+namespace Walkabout
+{
+    /// <summary>Stand-in for the WPF App class: core code reaches the main window through <c>App.Current</c>.</summary>
+    internal static class App
+    {
+        /// <summary>The running application.</summary>
+        public static System.Windows.Application Current => System.Windows.Application.Current;
+    }
+}
+
+namespace Microsoft.Win32
+{
+    using System;
+
+    /// <summary>Stand-in for the WPF save-file dialog: hands the question to a handler the host app sets.</summary>
+    public class SaveFileDialog
+    {
+        /// <summary>Asks for a file to save: returns the path, or null when cancelled. Set by the host app.</summary>
+        public static Func<SaveFileDialog, string> Handler { get; set; }
+
+        /// <summary>WPF filter syntax: "Description|*.ext|Description|*.ext".</summary>
+        public string Filter { get; set; }
+
+        /// <summary>The chosen path (and the suggested one on the way in).</summary>
+        public string FileName { get; set; }
+
+        /// <summary>The dialog title.</summary>
+        public string Title { get; set; }
+
+        /// <summary>Asks the host app; true when a file was chosen.</summary>
+        public bool? ShowDialog(object owner = null)
+        {
+            string path = Handler?.Invoke(this);
+            if (string.IsNullOrEmpty(path))
+            {
+                return false;
+            }
+            this.FileName = path;
+            return true;
+        }
+    }
+}

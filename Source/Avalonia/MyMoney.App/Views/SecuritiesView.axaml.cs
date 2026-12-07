@@ -33,6 +33,9 @@ public partial class SecuritiesView : UserControl
     /// <summary>Raised to show the transactions in a security.</summary>
     public event Action<Security>? ShowTransactions;
 
+    /// <summary>Raised when another security is selected (the main window draws its price history).</summary>
+    public event Action? SelectedChanged;
+
     /// <summary>The open file, or null.</summary>
     public MoneyData? Money
     {
@@ -105,6 +108,7 @@ public partial class SecuritiesView : UserControl
     {
         this.ShowStockSplits(this.Selected);
         this.UpdateButtons();
+        this.SelectedChanged?.Invoke();
     }
 
     private void UpdateButtons()

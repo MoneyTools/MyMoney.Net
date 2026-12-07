@@ -168,4 +168,91 @@ public class AccountsMenuTests
         Assert.That((Item("_Properties…").IsEnabled, Item("Delete _Account").IsEnabled, Item("_New Account…").IsEnabled), Is.EqualTo((false, false, true)));
         app.Accounts.ContextMenu.Close();
     }
+
+    /// <summary>Runs <paramref name="action"/> answering the save picker with <paramref name="path"/>, recording what opens.</summary>
+    private static List<string> WithSavePicker(string path, Action action)
+    {
+        List<string> opened = [];
+        Func<Microsoft.Win32.SaveFileDialog, string> savedPicker = Microsoft.Win32.SaveFileDialog.Handler;
+        Action<string> savedOpener = Walkabout.Utilities.InternetExplorer.Handler;
+        Microsoft.Win32.SaveFileDialog.Handler = _ => path;
+        Walkabout.Utilities.InternetExplorer.Handler = opened.Add;
+        try
+        {
+            action();
+        }
+        finally
+        {
+            Microsoft.Win32.SaveFileDialog.Handler = savedPicker;
+            Walkabout.Utilities.InternetExplorer.Handler = savedOpener;
+        }
+        return opened;
+    }
+
+    [AvaloniaTest]
+    public void ViewTransfersListsTransfersIntoTheAccount()
+    {
+        MainWindowDriver app = new MainWindowDriver(this.file.Path);
+        app.SelectAccount("Credit Card");
+        ClickContextItem(app, "View _Transfers To This Account");
+        Assert.That(app.Caption, Is.EqualTo("Transfers to Credit Card"));
+        Assert.That(app.Rows.Select(r => (r.Account.Name, r.Amount)), Is.EqualTo(new[] { ("Checking", -500m) }));
+        Assert.That(app.Accounts.SelectedItem, Is.Null, "picking the account again shows its transactions");
+        app.SelectAccount("Credit Card");
+        Assert.That(app.Caption, Is.EqualTo("Credit Card"));
+    }
+
+    [AvaloniaTest]
+    public void ExportAccountWritesXmlWithItsTransactions()
+    {
+        MainWindowDriver app = new MainWindowDriver(this.file.Path);
+        app.SelectAccount("Checking");
+        string path = Path.Combine(Path.GetDirectoryName(this.file.Path)!, "checking.xml");
+        List<string> opened = WithSavePicker(path, () => ClickContextItem(app, "E_xport Account…"));
+        Assert.That(opened, Is.EqualTo(new[] { path }));
+        System.Xml.Linq.XDocument xml = System.Xml.Linq.XDocument.Load(path);
+        Assert.That(xml.Root!.Elements().Count(e => e.Name.LocalName == "Transaction"), Is.EqualTo(app.Rows.Count));
+        Assert.That(xml.Descendants().Count(e => e.Name.LocalName == "Account"), Is.GreaterThanOrEqualTo(1));
+    }
+
+    [AvaloniaTest]
+    public void ExportAccountAsTxfAsksForTheTaxYear()
+    {
+        MainWindowDriver app = new MainWindowDriver(this.file.Path);
+        // a sale of half the shares bought in October: a short-term gain in 2026
+        Account brokerage = app.Money.Accounts.FindAccount("Brokerage");
+        Transaction sale = app.Money.Transactions.NewTransaction(brokerage);
+        sale.Date = new DateTime(2026, 11, 15);
+        sale.Amount = 2250m;
+        sale.InvestmentType = InvestmentType.Sell;
+        sale.InvestmentSecurity = app.Money.Securities.FindSymbol("MSFT", false);
+        sale.InvestmentUnits = 5m;
+        sale.InvestmentUnitPrice = 450m;
+        app.Money.Transactions.AddTransaction(sale);
+        app.SelectAccount("Brokerage");
+        string path = Path.Combine(Path.GetDirectoryName(this.file.Path)!, "brokerage.txf");
+        bool investmentsOnlyShown = true;
+        MainWindowDriver.AnswerNextDialog("_OK", beforeAnswer: dialog =>
+        {
+            Field<TextBox>(dialog, "YearText").Text = "26";
+            investmentsOnlyShown = Field<CheckBox>(dialog, "InvestmentsOnlyCheckBox").IsVisible;
+        });
+        WithSavePicker(path, () => ClickContextItem(app, "E_xport Account…"));
+        Assert.That(File.Exists(path), Is.True);
+        Assert.That(File.ReadAllText(path), Does.Contain("N321"), "a short-term gain record");
+        Assert.That(investmentsOnlyShown, Is.False);
+    }
+
+    [AvaloniaTest]
+    public void ExportListWritesEveryAccount()
+    {
+        MainWindowDriver app = new MainWindowDriver(this.file.Path);
+        string path = Path.Combine(Path.GetDirectoryName(this.file.Path)!, "accounts.csv");
+        List<string> opened = WithSavePicker(path, () => ClickContextItem(app, "_Export List…"));
+        Assert.That(opened, Is.EqualTo(new[] { path }));
+        string[] lines = File.ReadAllLines(path);
+        Assert.That(lines[0], Is.EqualTo("Type,Account,Closed,Currency,Balance,LastBalanceDate"));
+        Assert.That(lines.Skip(1).Select(l => l.Split(',')[1].Trim('"')),
+            Is.EquivalentTo(app.Money.Accounts.GetAccounts().Where(a => a.Type != AccountType.CategoryFund).Select(a => a.Name)));
+    }
 }

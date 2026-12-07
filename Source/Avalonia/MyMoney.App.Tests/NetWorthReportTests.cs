@@ -10,6 +10,7 @@ using MyMoney.App.Reports;
 using MyMoney.App.Views;
 using Walkabout.Data;
 using Walkabout.StockQuotes;
+using PieChart = MyMoney.App.Reports.PieChart;
 
 namespace MyMoney.App.Tests;
 

@@ -1,0 +1,14 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="MyMoney.App.Dialogs.PickDateDialog"
+        Title="Select Date" Width="360" SizeToContent="Height" CanResize="False"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
+  <StackPanel Margin="16" Spacing="10">
+    <TextBlock x:Name="PromptText" TextWrapping="Wrap" />
+    <CalendarDatePicker x:Name="DateBox" HorizontalAlignment="Stretch" />
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+      <Button x:Name="PickDateOkButton" Content="_OK" IsDefault="True" Click="OnOkClick" MinWidth="80" />
+      <Button Content="_Cancel" IsCancel="True" Click="OnCancelClick" MinWidth="80" />
+    </StackPanel>
+  </StackPanel>
+</Window>

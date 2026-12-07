@@ -132,11 +132,17 @@ namespace Walkabout.Utilities
     /// <summary>Opens links in the user's default browser.</summary>
     public static class InternetExplorer
     {
-        /// <summary>Opens <paramref name="url"/> with the operating system's default handler.</summary>
-        public static void OpenUrl(IntPtr owner, string url)
-        {
+        /// <summary>
+        /// Opens a URL or file. Defaults to the operating system's handler; tests replace it so nothing is launched.
+        /// </summary>
+        public static Action<string> Handler { get; set; } = url =>
             System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(url) { UseShellExecute = true });
-        }
+
+        /// <summary>Opens <paramref name="url"/> through <see cref="Handler"/>.</summary>
+        public static void OpenUrl(IntPtr owner, string url) => Handler?.Invoke(url);
+
+        /// <summary>WPF opens an exported XML file in its editor; here it opens with the default handler.</summary>
+        public static void EditTransform(IntPtr owner, string path) => OpenUrl(owner, path);
     }
 }
 

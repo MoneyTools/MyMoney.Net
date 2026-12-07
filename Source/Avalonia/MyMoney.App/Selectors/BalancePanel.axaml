@@ -1,0 +1,45 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="MyMoney.App.Selectors.BalancePanel">
+  <!-- WPF's BalanceControl: the statement being balanced, and how far the account is from it. -->
+  <ScrollViewer>
+    <StackPanel Margin="8" Spacing="6">
+      <TextBlock x:Name="AccountInfo" FontWeight="SemiBold" TextWrapping="Wrap" />
+      <TextBlock Text="Previous statement date:" />
+      <ComboBox x:Name="PreviousDatesCombo" HorizontalAlignment="Stretch"
+                ToolTip.Tip="Pick a previous statement to balance it again" />
+      <Grid ColumnDefinitions="*,Auto">
+        <TextBlock Text="Previous balance:" />
+        <TextBlock x:Name="PreviousBalanceText" Grid.Column="1"
+                   ToolTip.Tip="The balance of the reconciled transactions before this statement" />
+      </Grid>
+      <TextBlock Text="New statement date:" />
+      <CalendarDatePicker x:Name="StatementDatePicker" HorizontalAlignment="Stretch" />
+      <TextBlock Text="New statement balance:" />
+      <DockPanel>
+        <Button x:Name="ValueSignButton" DockPanel.Dock="Right" Content="±" IsVisible="False" Margin="4,0,0,0" Click="OnValueSignClick" />
+        <TextBox x:Name="StatementBalanceBox" />
+      </DockPanel>
+      <TextBlock Text="Statement file:" />
+      <DockPanel>
+        <Button x:Name="BrowseStatementButton" DockPanel.Dock="Right" Content="…" Margin="4,0,0,0" Click="OnBrowseStatementClick"
+                ToolTip.Tip="Attach the statement (a copy goes into the statements folder next to the file)" />
+        <TextBox x:Name="StatementFileBox" />
+      </DockPanel>
+      <TextBlock Text="Interest earned:" />
+      <TextBox x:Name="InterestBox" ToolTip.Tip="Adds (or updates) an interest transaction on the statement date" />
+      <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" RowSpacing="4" Margin="0,6,0,0">
+        <TextBlock Text="Your new balance:" />
+        <TextBlock x:Name="CurrentBalanceText" Grid.Column="1" FontWeight="SemiBold"
+                   ToolTip.Tip="The balance of the transactions reconciled so far, up to this statement" />
+        <TextBlock Grid.Row="1" Text="Difference:" />
+        <TextBlock x:Name="DeltaText" Grid.Row="1" Grid.Column="1" />
+      </Grid>
+      <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+        <Button x:Name="BalanceDoneButton" Content="Done" IsEnabled="False" Click="OnDoneClick" />
+        <Button x:Name="BalanceCancelButton" Content="Cancel" Click="OnCancelClick" />
+      </StackPanel>
+      <TextBlock x:Name="BalanceMessageText" TextWrapping="Wrap" />
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

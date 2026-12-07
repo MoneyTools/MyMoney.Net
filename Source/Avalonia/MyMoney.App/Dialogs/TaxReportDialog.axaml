@@ -1,0 +1,24 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="MyMoney.App.Dialogs.TaxReportDialog"
+        Title="Tax Report Options" Width="380" SizeToContent="Height" CanResize="False"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
+  <StackPanel Margin="16" Spacing="10">
+    <TextBlock Text="Please enter the year of the report:" />
+    <TextBox x:Name="YearText" />
+    <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" RowSpacing="8" ColumnSpacing="8">
+      <TextBlock Text="Fiscal Start Month:" VerticalAlignment="Center" />
+      <ComboBox x:Name="FiscalStartMonthCombo" Grid.Column="1" HorizontalAlignment="Stretch" />
+      <TextBlock Grid.Row="1" Text="Consolidate securities by:" VerticalAlignment="Center" />
+      <ComboBox x:Name="ConsolidateSecuritiesCombo" Grid.Row="1" Grid.Column="1" SelectedIndex="0" HorizontalAlignment="Stretch">
+        <ComboBoxItem Content="Date Acquired" />
+        <ComboBoxItem Content="Date Sold" />
+      </ComboBox>
+    </Grid>
+    <CheckBox x:Name="InvestmentsOnlyCheckBox" Content="Investments Only" />
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+      <Button x:Name="TaxOkButton" Content="_OK" IsDefault="True" Click="OnOkClick" MinWidth="80" />
+      <Button Content="_Cancel" IsCancel="True" Click="OnCancelClick" MinWidth="80" />
+    </StackPanel>
+  </StackPanel>
+</Window>

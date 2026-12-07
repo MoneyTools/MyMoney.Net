@@ -1,0 +1,14 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:charts="using:MyMoney.App.Charts"
+             x:Class="MyMoney.App.Charts.HistoryChart">
+  <UserControl.ContextMenu>
+    <ContextMenu>
+      <MenuItem x:Name="HistoryExportItem" Header="Export…" Click="OnExportClick" />
+    </ContextMenu>
+  </UserControl.ContextMenu>
+  <Grid Margin="5,10,10,5">
+    <charts:BarChart x:Name="Chart" Foreground="#767676" />
+    <ComboBox x:Name="HistoryRangeCombo" HorizontalAlignment="Right" VerticalAlignment="Top" />
+  </Grid>
+</UserControl>

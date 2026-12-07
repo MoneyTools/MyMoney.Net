@@ -9,12 +9,16 @@
       <ListBox.ContextMenu>
         <ContextMenu>
           <MenuItem x:Name="AccountPropertiesItem" Header="_Properties…" Click="OnPropertiesClick" />
+          <MenuItem x:Name="BalanceAccountItem" Header="_Balance account" Click="OnBalanceClick" />
+          <MenuItem x:Name="ViewTransfersItem" Header="View _Transfers To This Account" Click="OnViewTransfersClick" />
+          <MenuItem x:Name="ExportAccountItem" Header="E_xport Account…" Click="OnExportAccountClick" />
           <MenuItem x:Name="ImportCsvItem" Header="_Import CSV…" Click="OnImportCsvClick" />
           <MenuItem x:Name="EditCsvMappingItem" Header="Edit CSV _Mapping…" Click="OnEditCsvMappingClick" />
           <Separator />
           <MenuItem x:Name="NewAccountItem" Header="_New Account…" Click="OnNewAccountClick" />
           <MenuItem x:Name="NewLoanItem" Header="New _Loan…" Click="OnNewLoanClick" />
           <MenuItem x:Name="DeleteAccountItem" Header="Delete _Account" Click="OnDeleteClick" />
+          <MenuItem x:Name="ExportListItem" Header="_Export List…" Click="OnExportListClick" />
         </ContextMenu>
       </ListBox.ContextMenu>
       <ListBox.ItemTemplate>

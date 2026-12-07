@@ -44,7 +44,10 @@ public partial class MainWindow : Window, IStatusService
         this.MenuSave.InputGesture = new KeyGesture(Key.S, this.CommandModifiers);
         this.MenuOpen.InputGesture = new KeyGesture(Key.O, this.CommandModifiers);
         this.MenuOpen.HotKey = this.MenuOpen.InputGesture;
+        this.MenuFind.InputGesture = new KeyGesture(Key.F, this.CommandModifiers);
+        this.MenuFind.HotKey = this.MenuFind.InputGesture;
         this.WireSidebar();
+        this.LoadRecentFiles();
         this.Closing += this.OnClosing;
         this.Closed += (_, _) => this.attachments?.Stop();
         if (fileToOpen != null)
@@ -84,6 +87,7 @@ public partial class MainWindow : Window, IStatusService
     /// <summary>Loads <paramref name="path"/> on a background thread, then shows its accounts with fresh balances.</summary>
     private async Task OpenFileAsync(string path)
     {
+        this.EndBalancing(balanced: false, hasStatement: false);
         this.ShowMessage($"Opening {path}…");
         try
         {
@@ -115,7 +119,11 @@ public partial class MainWindow : Window, IStatusService
             this.FileText.Text = database.DatabasePath;
             // past prices come from the quote history the WPF app downloads next to the file
             string quotes = Path.Combine(Path.GetDirectoryName(database.DatabasePath)!, "StockQuotes");
-            this.Transactions.QuoteCache = new StockQuoteCache(loaded, DownloadLog.Load(quotes).Item1);
+            this.downloadLog = DownloadLog.Load(quotes).Item1;
+            this.stockSecurity = null;
+            this.ClearHistory();
+            this.chartFiscalYearStart = null;
+            this.Transactions.QuoteCache = new StockQuoteCache(loaded, this.downloadLog);
             this.Transactions.Money = loaded;
             this.MenuReports.IsEnabled = true;
             this.MenuImport.IsEnabled = true;
@@ -134,7 +142,13 @@ public partial class MainWindow : Window, IStatusService
             this.Rentals.Money = loaded;
             this.ShowRentals(this.RentalManagement);
             this.MenuView.IsEnabled = true;
+            this.MenuEdit.IsEnabled = true;
+            this.MenuSaveAs.IsEnabled = true;
+            this.MenuOpenContainingFolder.IsEnabled = true;
+            this.RememberOpenedFile(database.DatabasePath);
             this.ShowMessage($"{loaded.Accounts.Count} accounts, {loaded.Transactions.Count} transactions");
+            // as WPF does after loading: offer to show transfers whose other side is missing
+            await this.CheckTransfersAsync();
         }
         catch (Exception ex)
         {
@@ -161,7 +175,10 @@ public partial class MainWindow : Window, IStatusService
         this.attachments?.Stop();
         this.attachments = new Walkabout.Attachments.AttachmentManager(loaded) { AttachmentDirectory = AttachmentFolder(databasePath) };
         this.attachments.Start();
+        this.Transactions.Attachments = this.attachments;
+        this.Transactions.StatementPath = (a, date) => this.statements?.GetStatementFullPath(a, date);
         this.statements = new Walkabout.Attachments.StatementManager(loaded) { StatementsDirectory = StatementsFolder(databasePath) };
+        this.LoadStatements();
         this.accountNames.Clear();
         foreach (Account a in loaded.Accounts.GetAccounts())
         {
@@ -185,6 +202,7 @@ public partial class MainWindow : Window, IStatusService
                 try
                 {
                     this.statements?.OnRenameAccountFolder(a, oldName);
+                    this.LoadStatements(); // the account's statements are now under its new name
                 }
                 catch (Exception ex)
                 {
@@ -219,7 +237,7 @@ public partial class MainWindow : Window, IStatusService
     // ---------------------------------------------------------------- sidebar
 
     /// <summary>The sidebar sections, top to bottom, with the row each one sits in.</summary>
-    private Expander[] Sections => [this.AccountsSection, this.CategoriesSection, this.PayeesSection, this.SecuritiesSection, this.RentalsSection];
+    private Expander[] Sections => [this.AccountsSection, this.CategoriesSection, this.PayeesSection, this.SecuritiesSection, this.RentalsSection, this.BalanceSection];
 
     /// <summary>Keeps one section open at a time and gives it the sidebar's spare height.</summary>
     private void OnSectionExpanded(object? sender, RoutedEventArgs e)
@@ -254,6 +272,10 @@ public partial class MainWindow : Window, IStatusService
         {
             this.Rentals.Refresh();
         }
+        else if (opened == this.BalanceSection)
+        {
+            // the balance panel needs no refresh
+        }
         else
         {
             this.Accounts.Refresh();
@@ -262,9 +284,36 @@ public partial class MainWindow : Window, IStatusService
 
     private void WireSidebar()
     {
-        this.Accounts.Selected += this.ShowAccount;
+        this.Accounts.Selected += account =>
+        {
+            if (!(this.Transactions.IsVisible && this.Transactions.Account == account && account.Type != AccountType.Loan))
+            {
+                this.ShowAccount(account);
+            }
+        };
         this.Accounts.SelectionCleared += () => this.ShowTransactions().Clear();
         this.Accounts.HasCsvMapping = account => this.money != null && Importing.FileImport.HasCsvMap(this.DatabaseFolder, account);
+        this.Accounts.FiscalYearStart = () =>
+        {
+            try
+            {
+                return this.database != null ? DatabaseSettings.LoadFrom(this.database).FiscalYearStart : 0;
+            }
+            catch (Exception)
+            {
+                return 0; // an unreadable settings file means the default: January
+            }
+        };
+        this.Accounts.BalanceRequested += this.BalanceAccount;
+        this.Accounts.ViewTransfersRequested += account =>
+        {
+            if (this.money != null)
+            {
+                // the list is no longer the account's: nothing stays selected, so picking the account shows it again
+                this.Accounts.SelectedAccount = null;
+                this.ShowTransactions().ShowList("Transfers to " + account.Name, this.money.Transactions.FindTransfersToAccount(account));
+            }
+        };
         this.Accounts.ImportCsvRequested += async account => await this.PickAndImportCsvAsync(account);
         this.Accounts.EditCsvMappingRequested += account =>
         {
@@ -284,11 +333,41 @@ public partial class MainWindow : Window, IStatusService
                 this.Transactions.Refresh();
             }
         };
-        this.Categories.Selected += category => this.ShowTransactions().ShowCategory(category);
-        this.Payees.Selected += payee => this.ShowTransactions().ShowPayee(payee);
-        this.SecuritiesList.Selected += security => this.ShowTransactions().ShowSecurity(security);
+        // a list refreshed (when its section opens) selects its item again: what is already shown is left as it is
+        this.Categories.Selected += category =>
+        {
+            if (!this.IsShowing(category))
+            {
+                this.ShowTransactions().ShowCategory(category);
+            }
+        };
+        this.Payees.Selected += payee =>
+        {
+            if (!this.IsShowing(payee))
+            {
+                this.ShowTransactions().ShowPayee(payee);
+            }
+        };
+        this.SecuritiesList.Selected += security =>
+        {
+            if (!this.IsShowing(security))
+            {
+                this.ShowTransactions().ShowSecurity(security);
+            }
+        };
         this.Transactions.Message += this.ShowMessage;
         this.Transactions.SecuritySelected += (_, security) => this.ShowSecurity(security);
+        this.Transactions.NavigateRequested += this.Navigate;
+        this.Transactions.RenamePayeeRequested += this.OnRenamePayeeInTransactions;
+        this.Transactions.ViewSecurityRequested += security =>
+        {
+            this.ShowPane(this.SecuritiesPane);
+            this.SecuritiesPane.Refresh();
+            this.SecuritiesPane.Selected = security;
+        };
+        this.InitializeCharts();
+        this.InitializeNavigation();
+        this.Transactions.CategoriesChanged += () => this.Categories.Refresh();
         this.Categories.EditRequested += this.OnEditCategory;
         this.Categories.Message += this.ShowMessage;
         this.Categories.CategoriesChanged += () => this.Transactions.Refresh();
@@ -314,6 +393,9 @@ public partial class MainWindow : Window, IStatusService
         };
     }
 
+    /// <summary>Whether the transactions pane is showing <paramref name="subject"/> (a category, payee or security).</summary>
+    private bool IsShowing(object subject) => this.Transactions.IsVisible && this.Transactions.Subject == subject;
+
     /// <summary>Shows a loan account's payments (as WPF does), any other account's transactions.</summary>
     private void ShowAccount(Account account)
     {
@@ -321,6 +403,7 @@ public partial class MainWindow : Window, IStatusService
         {
             this.ShowPane(this.LoansPane, fromSidebar: true);
             this.LoansPane.ShowAccount(account);
+            this.RecordView();
         }
         else
         {
@@ -432,6 +515,11 @@ public partial class MainWindow : Window, IStatusService
         {
             other.IsVisible = other == pane;
         }
+        this.SetChartsDirty();
+        if (pane != this.Transactions && pane != this.LoansPane)
+        {
+            this.RecordView(); // loans are recorded once their account is shown
+        }
         if (pane != this.Transactions && !fromSidebar)
         {
             // nothing stays selected in the sidebar, so picking any item returns to the transactions
@@ -500,6 +588,56 @@ public partial class MainWindow : Window, IStatusService
         {
             this.Categories.Refresh();
             this.Categories.SelectedCategory = saved;
+        }
+    }
+
+    /// <summary>
+    /// Shows an account, category, payee or security from the transactions menu, selecting it in the sidebar too,
+    /// and selects <paramref name="select"/> in it.
+    /// </summary>
+    private void Navigate(object target, Transaction? select)
+    {
+        switch (target)
+        {
+            case Account account:
+                this.AccountsSection.IsExpanded = true;
+                if (account.IsClosed && this.Accounts.ShowClosed == false)
+                {
+                    this.Accounts.ShowClosed = true;
+                }
+                this.Accounts.SelectedAccount = account;
+                this.ShowTransactions().ShowAccount(account, select);
+                break;
+            case Category category:
+                this.CategoriesSection.IsExpanded = true;
+                this.Categories.SelectedCategory = category;
+                this.ShowTransactions().ShowCategory(category, select);
+                break;
+            case Payee payee:
+                this.PayeesSection.IsExpanded = true;
+                this.Payees.SelectedPayee = payee;
+                this.ShowTransactions().ShowPayee(payee, select);
+                break;
+            case Security security:
+                this.SecuritiesSection.IsExpanded = true;
+                this.SecuritiesList.SelectedSecurity = security;
+                this.ShowTransactions().ShowSecurity(security, select);
+                break;
+        }
+    }
+
+    /// <summary>Rename Payee from the transactions menu: the view stays as it is, showing the new name.</summary>
+    private async void OnRenamePayeeInTransactions(Payee payee)
+    {
+        if (this.money == null)
+        {
+            return;
+        }
+        this.CommitAll();
+        if (await Dialogs.RenamePayeeDialog.RenameAsync(this.money, payee) != null)
+        {
+            this.Payees.Refresh();
+            this.Transactions.Refresh();
         }
     }
 
@@ -687,7 +825,11 @@ public partial class MainWindow : Window, IStatusService
             if (args.Item is not MoneyData &&
                 args.ChangeType is ChangeType.Changed or ChangeType.Inserted or ChangeType.Deleted)
             {
-                UiDispatcher.BeginInvoke(new Action(() => this.SetDirty(true)));
+                UiDispatcher.BeginInvoke(new Action(() =>
+                {
+                    this.SetDirty(true);
+                    this.SetChartsDirty();
+                }));
                 return;
             }
         }

@@ -20,6 +20,13 @@ public partial class SecuritiesSelector : UserControl
     /// <summary>Raised when a security is picked.</summary>
     public event Action<Security>? Selected;
 
+    /// <summary>The selected security, or null.</summary>
+    public Security? SelectedSecurity
+    {
+        get => this.SecurityList.SelectedItem as Security;
+        set => this.SecurityList.SelectedItem = value;
+    }
+
     /// <summary>The open file, or null.</summary>
     public MoneyData? Money
     {
