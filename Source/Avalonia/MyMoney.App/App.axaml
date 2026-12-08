@@ -38,6 +38,10 @@
   <Application.Styles>
     <FluentTheme />
     <StyleInclude Source="avares://Avalonia.Controls.DataGrid/Themes/Fluent.xaml" />
+    <!-- every window (the main one and the dialogs) shows WPF's app icon in its title bar and the taskbar -->
+    <Style Selector=":is(Window)">
+      <Setter Property="Icon" Value="/Assets/App.ico" />
+    </Style>
     <!-- WPF's transaction row triggers: unaccepted rows bold, rows being reconciled highlighted, read-only rows gray. -->
     <Style Selector="DataGridRow.unaccepted">
       <Setter Property="FontWeight" Value="Bold" />

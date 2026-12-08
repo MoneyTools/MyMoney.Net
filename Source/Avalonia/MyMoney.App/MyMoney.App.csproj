@@ -16,6 +16,8 @@
     <PackageReference Include="Avalonia.Themes.Fluent" Version="12.2.1" />
   </ItemGroup>
   <ItemGroup>
+    <!-- WPF's app icon: the window icon (title bar, taskbar) and, on macOS, the Dock icon -->
+    <AvaloniaResource Include="../../WPF/MyMoney/Icons/App.ico" Link="Assets/App.ico" />
     <!-- WPF's country flags, shown next to accounts when the file's settings show currencies -->
     <AvaloniaResource Include="../../WPF/MyMoney/Icons/Flags/*.png" Link="Assets/Flags/%(Filename)%(Extension)" />
     <!-- the sound WPF plays after a save -->

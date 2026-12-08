@@ -37,6 +37,8 @@ public partial class App : Application
             // the app's settings (recent files, last file): the desktop app only, so tests never touch them
             AppSettings.Load();
             Themes.Apply(AppSettings.Current?.Theme);
+            // the windows' icon (App.axaml) is ignored by macOS, whose Dock needs it set on the application
+            MacDockIcon.Apply();
             // a file on the command line, else the one open last time, as in WPF
             string? last = AppSettings.Current?.Database;
             string? fileToOpen = desktop.Args is { Length: > 0 } args ? args[0] : File.Exists(last) ? last : null;
