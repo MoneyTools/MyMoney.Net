@@ -1,0 +1,16 @@
+<Project>
+  <PropertyGroup>
+    <!-- Allow restoring/building the Windows-targeted projects on macOS/Linux (fixes NETSDK1100). -->
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+  </PropertyGroup>
+
+  <!--
+    Grpc.Tools only ships x64 protoc/grpc_csharp_plugin binaries for macOS, which can't run on
+    Apple Silicon without Rosetta. Use native Homebrew binaries instead (brew install grpc).
+  -->
+  <PropertyGroup Condition="$([MSBuild]::IsOSPlatform('OSX')) And '$([System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture)' == 'Arm64'">
+    <HomebrewBin Condition="'$(HomebrewBin)' == ''">/opt/homebrew/bin</HomebrewBin>
+    <Protobuf_ProtocFullPath Condition="'$(Protobuf_ProtocFullPath)' == '' And Exists('$(HomebrewBin)/protoc')">$(HomebrewBin)/protoc</Protobuf_ProtocFullPath>
+    <gRPC_PluginFullPath Condition="'$(gRPC_PluginFullPath)' == '' And Exists('$(HomebrewBin)/grpc_csharp_plugin')">$(HomebrewBin)/grpc_csharp_plugin</gRPC_PluginFullPath>
+  </PropertyGroup>
+</Project>

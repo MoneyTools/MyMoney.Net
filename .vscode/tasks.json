@@ -2,12 +2,20 @@
   "version": "2.0.0",
   "tasks": [
     {
-      "label": "build-avalonia",
+      "label": "build-avalonia-debug",
       "type": "process",
       "command": "dotnet",
-      "args": ["build", "${workspaceFolder}/Source/Avalonia/MyMoney.Avalonia.slnx", "/property:GenerateFullPaths=true", "/consoleloggerparameters:NoSummary"],
+      "args": ["build", "${workspaceFolder}/Source/Avalonia/MyMoney.App/MyMoney.App.csproj", "-c", "Debug", "/property:GenerateFullPaths=true", "/consoleloggerparameters:NoSummary"],
       "problemMatcher": "$msCompile",
       "group": { "kind": "build", "isDefault": true }
+    },
+    {
+      "label": "build-avalonia-release",
+      "type": "process",
+      "command": "dotnet",
+      "args": ["build", "${workspaceFolder}/Source/Avalonia/MyMoney.App/MyMoney.App.csproj", "-c", "Release", "/property:GenerateFullPaths=true", "/consoleloggerparameters:NoSummary"],
+      "problemMatcher": "$msCompile",
+      "group": "build"
     }
   ]
 }
