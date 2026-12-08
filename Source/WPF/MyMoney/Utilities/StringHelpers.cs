@@ -16,6 +16,19 @@ namespace Walkabout.Utilities
 
         public static DateTime SafeGetDateTime(this IDataReader reader, int column)
         {
+            // Avoid first-chance exceptions for the common bad values (NULL, or the empty
+            // strings older databases stored in DATETIME columns): throwing and catching
+            // thousands of these during load makes startup very slow.
+            if (reader.IsDBNull(column))
+            {
+                return DateTime.MinValue;
+            }
+            if (reader is System.Data.SQLite.SQLiteDataReader sqliteReader &&
+                sqliteReader.GetFieldAffinity(column) == System.Data.SQLite.TypeAffinity.Text &&
+                string.IsNullOrWhiteSpace(sqliteReader.GetString(column)))
+            {
+                return DateTime.MinValue;
+            }
             try
             {
                 return reader.GetDateTime(column);
