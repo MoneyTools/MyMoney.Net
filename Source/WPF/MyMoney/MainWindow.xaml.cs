@@ -3811,8 +3811,9 @@ namespace Walkabout
             FlowDocumentView view = this.SetCurrentView<FlowDocumentView>();
             view.SetValue(System.Windows.Automation.AutomationProperties.AutomationIdProperty, "ReportPortfolio");
             HelpService.SetHelpKeyword(view, "Reports/InvestmentPortfolio/");
-            PortfolioReport report = new PortfolioReport(view, true)
+            PortfolioReport report = new PortfolioReport(view)
             {
+                ShowPanel = true,
                 ServiceProvider = this
             };
             this.OnReportCreated(this, report);
