@@ -39,17 +39,20 @@ namespace Walkabout.Reports
         private bool generating;
         private FlowDocumentView view;
         private ReportsControl panel;        
-        public event EventHandler<SecurityGroup> DrillDown;
-        private bool showPanel;
+        public event EventHandler<SecurityGroup> DrillDown;        
 
         /// <summary>
         /// Create new PortfolioReport
         /// </summary>
-        public PortfolioReport(FlowDocumentView view, bool showPanel = false)
+        public PortfolioReport(FlowDocumentView view)
         {
             this.ReportDate = DateTime.Now;
             this.view = view;
-            this.showPanel = showPanel;
+        }
+
+        public bool ShowPanel
+        {
+            get; set;
         }
 
         ~PortfolioReport()
@@ -113,7 +116,7 @@ namespace Walkabout.Reports
             this.cache = (StockQuoteCache)this.ServiceProvider.GetService(typeof(StockQuoteCache));
             this.myMoney = (MyMoney)this.ServiceProvider.GetService(typeof(MyMoney));
             this.Unregister();
-            if (this.showPanel)
+            if (this.ShowPanel)
             {
                 // this also makes the panel visible!
                 this.panel = (ReportsControl)this.ServiceProvider.GetService(typeof(ReportsControl));

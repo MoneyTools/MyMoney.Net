@@ -178,7 +178,7 @@ namespace Walkabout.Views
                         }
                         else
                         {
-                            throw new Exception("Report type {type} is missing public constructor with no args or one view arg");
+                            throw new Exception($"Report type {type} is missing public constructor with no args or one view arg");
                         }
                     }
                     report.ServiceProvider = this.serviceProvider;

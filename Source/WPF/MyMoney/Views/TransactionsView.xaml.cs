@@ -2175,8 +2175,9 @@ namespace Walkabout.Views
             this.SetActiveAccount(account, null, null, null, null);
             // if we are reconciling then show the positions held at statement date so the stock balances can be reconciled also.
             DateTime reportDate = this.IsReconciling ? this.GetReconciledExclusiveEndDate() : DateTime.Now;            
-            PortfolioReport report = new PortfolioReport(view, false)
+            PortfolioReport report = new PortfolioReport(view)
             {
+                ShowPanel = false,
                 ServiceProvider = this.ServiceProvider,
                 ReportDate = reportDate,
                 Account = account
