@@ -24,7 +24,8 @@ will print an error message explaining why the stock quotes are not updating rig
 and can download up to 20 years of historical stock quote data, along with the latest currency exchange rates so that
 reports that merge data across accounts can normalize the amounts to a single currency.  You can sign up for a free
 account to test it out.  You can also pay a modest monthly fee for 10,000 requests per month and with that you also get
-intraday data and quotes for bonds and ETF holdings.
+intraday data and quotes for bonds and ETF holdings.  If you pay for this service, be sure to enable "IntraDay" on the
+MyMoney Online Services Dialog.
 
 [https://twelvedata.com/](https://twelvedata.com/) TwelveData provides stocks, forex, cryptocurrency, ETF info with up
 to 20 years of historical data.  The free account can do 8 requests/minute, and 800 per day. To setup a free account on

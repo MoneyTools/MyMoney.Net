@@ -36,6 +36,7 @@ namespace Walkabout.StockQuotes
         private int _requestsPerMonth;
         private bool _historyEnabled;
         private bool _splitHistoryEnabled;
+        private bool _intraDayEnabled;
 
         public string Name
         {
@@ -141,6 +142,19 @@ namespace Walkabout.StockQuotes
             }
         }
 
+        public bool IntraDayEnabled
+        {
+            get => _intraDayEnabled;
+            set
+            {
+                if (this._intraDayEnabled != value)
+                {
+                    this._intraDayEnabled = value;
+                    this.OnPropertyChanged("IntraDayEnabled");
+                }
+            }
+        }
+
         /// <summary>
         ///  Can fetch stock splits.
         /// </summary>
@@ -178,6 +192,7 @@ namespace Walkabout.StockQuotes
             w.WriteElementString("ApiRequestsPerMonthLimit", this.ApiRequestsPerMonthLimit.ToString());
             w.WriteElementString("HistoryEnabled", XmlConvert.ToString(this.HistoryEnabled));
             w.WriteElementString("SplitHistoryEnabled", XmlConvert.ToString(this.SplitHistoryEnabled));
+            w.WriteElementString("IntraDayEnabled", XmlConvert.ToString(this.IntraDayEnabled));
         }
 
         public void Deserialize(XmlReader r)
@@ -218,6 +233,10 @@ namespace Walkabout.StockQuotes
                     else if (r.Name == "SplitHistoryEnabled")
                     {
                         this.SplitHistoryEnabled = r.ReadElementContentAsBoolean();
+                    }
+                    else if (r.Name == "IntraDayEnabled")
+                    {
+                        this.IntraDayEnabled = r.ReadElementContentAsBoolean();
                     }
                 }
             }

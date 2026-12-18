@@ -24,19 +24,21 @@
       </Grid.ColumnDefinitions>
       <Grid.RowDefinitions>
         <RowDefinition Height="Auto"/>
-        <RowDefinition Height="20"/>
+        <RowDefinition Height="10"/>
         <RowDefinition Height="Auto"/>
-        <RowDefinition Height="20"/>
+        <RowDefinition Height="10"/>
         <RowDefinition Height="Auto"/>
-        <RowDefinition Height="20"/>
+        <RowDefinition Height="10"/>
         <RowDefinition Height="Auto"/>
-        <RowDefinition Height="20"/>
+        <RowDefinition Height="10"/>
         <RowDefinition Height="Auto"/>
-        <RowDefinition Height="20"/>
+        <RowDefinition Height="10"/>
         <RowDefinition Height="Auto"/>
-        <RowDefinition Height="20"/>
+        <RowDefinition Height="10"/>
         <RowDefinition Height="Auto"/>
-        <RowDefinition Height="20"/>
+        <RowDefinition Height="10"/>
+        <RowDefinition Height="Auto"/>
+        <RowDefinition Height="10"/>
         <RowDefinition Height="Auto"/>
         <RowDefinition Height="*"/>
         <RowDefinition Height="Auto"/>
@@ -69,11 +71,15 @@
       <TextBlock Text="Stock Split API is enabled:" Grid.Row="14" Grid.Column="0" Margin="5"/>
       <CheckBox x:Name="CheckBoxStockSplitsEnabled" Grid.Row="14" Grid.Column="1" Margin="5,0" IsChecked="{Binding Path=SplitHistoryEnabled, Mode=TwoWay}" 
                 ToolTip="Indicates your API key supports the fetch stock split information."/>
-      
-      <TextBlock x:Name="ErrorMessage" Foreground="{DynamicResource ErrorMessageBrush}" Margin="5" Grid.Row="16" Grid.ColumnSpan="2"
+
+      <TextBlock Text="IntraDay API is enabled:" Grid.Row="16" Grid.Column="0" Margin="5"/>
+      <CheckBox x:Name="CheckBoxIntraDayEnabled" Grid.Row="16" Grid.Column="1" Margin="5,0" IsChecked="{Binding Path=IntraDayEnabled, Mode=TwoWay}" 
+                ToolTip="Indicates your API key supports the fetch stock split information."/>
+
+      <TextBlock x:Name="ErrorMessage" Foreground="{DynamicResource ErrorMessageBrush}" Margin="5" Grid.Row="18" Grid.ColumnSpan="2"
                Text="" TextWrapping="Wrap"/>
 
-      <Grid Grid.Row="17" Grid.Column="0" Margin="0,20,0,0" Grid.ColumnSpan="2">
+      <Grid Grid.Row="19" Grid.Column="0" Margin="0,20,0,0" Grid.ColumnSpan="2">
         <Grid.ColumnDefinitions>
           <ColumnDefinition Width="Auto"/>
           <ColumnDefinition Width="Auto"/>

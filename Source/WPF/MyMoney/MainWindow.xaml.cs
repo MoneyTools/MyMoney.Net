@@ -4970,7 +4970,7 @@ namespace Walkabout
                     // service may have changed, so update our persistent settings and 
                     // update the stock quote service to use it.
                     var settings = d.Settings;
-                    this.settings.StockServiceSettings = settings;
+                    this.settings.StockServiceSettings = settings;                    
                     this.quotes.ServiceSettings = settings;
                     this.quotes.UpdateQuotes();
                     this.UpdateCurrencyRates();                    

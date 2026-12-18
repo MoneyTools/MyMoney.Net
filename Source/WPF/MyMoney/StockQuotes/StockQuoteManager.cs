@@ -188,10 +188,15 @@ namespace Walkabout.StockQuotes
                 IStockQuoteService service = this.GetServiceForSettings(item);
                 if (service != null)
                 {
+                    service.DownloadError -= this.OnServiceDownloadError;
                     service.DownloadError += this.OnServiceDownloadError;
+                    service.QuoteAvailable -= this.OnServiceQuoteAvailable;
                     service.QuoteAvailable += this.OnServiceQuoteAvailable;
+                    service.Complete -= this.OnServiceQuotesComplete;
                     service.Complete += this.OnServiceQuotesComplete;
+                    service.Suspended -= this.OnServiceSuspended;
                     service.Suspended += this.OnServiceSuspended;
+                    service.SymbolNotFound -= this.OnSymbolNotFound;
                     service.SymbolNotFound += this.OnSymbolNotFound;
                     this._services.Add(service);
                 }

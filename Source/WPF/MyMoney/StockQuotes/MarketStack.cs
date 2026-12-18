@@ -17,9 +17,11 @@ namespace Walkabout.StockQuotes
     /// </summary>
     internal class MarketStack : ThrottledStockQuoteService
     {
+        private static int MaxPageLimit = 1000;
         private static readonly string name = "MarketStack";
         private static readonly string baseAddress = "https://api.apilayer.net/marketstack/v2/";
-        private const string stockQuoteUri = "https://api.apilayer.net/marketstack/v2/eod?access_key={0}&symbols={1}&date_from={2}&date_to={3}&limit=1000&offset={4}&sort=ASC";
+        private const string stockQuoteUri = "https://api.apilayer.net/marketstack/v2/eod?access_key={0}&symbols={1}&date_from={2}&date_to={3}&limit={4}&offset={5}&sort=ASC";
+        private const string stockQuoteLatestUri = "https://api.apilayer.net/marketstack/v2/eod/latest?access_key={0}&symbols={1}&limit=1000&offset=0&sort=ASC";
         private const string stockSplitsUri = "https://api.apilayer.net/marketstack/v2/splits?access_key={0}&symbols={1}&date_from={2}&limit=1000&sort=ASC";
         private bool stockSplitsForbidden; // api key is not sufficient
         private bool stockQuotesForbidden;
@@ -52,7 +54,8 @@ namespace Walkabout.StockQuotes
                 ApiRequestsPerDayLimit = 0,
                 ApiRequestsPerMonthLimit = 100,
                 HistoryEnabled = true,
-                SplitHistoryEnabled = false
+                SplitHistoryEnabled = false,
+                IntraDayEnabled = false, // set to true if user is paying for such a plan.
             };
         }
 
@@ -63,10 +66,13 @@ namespace Walkabout.StockQuotes
 
         protected override async Task<StockQuote> DownloadThrottledQuoteAsync(string symbol)
         {
-            // Do nothing, it is more efficient to wait for the history download since our history
-            // download can do mimimal work to "fill holes" in the history including getting most
-            // recent data if we need it.
-            await Task.CompletedTask;
+            // fetching the latest prices then.
+            if (this.Settings.IntraDayEnabled)
+            {
+                Debug.WriteLine($"{this.FriendlyName} fetching {symbol} intraday data");
+                var quotes = await this.DownloadTimeSeriesAsync(symbol, stockQuoteLatestUri, null);
+                return quotes.FirstOrDefault();
+            }
             return null;
         }
 
@@ -100,7 +106,7 @@ namespace Walkabout.StockQuotes
                         if (range.Start < range.End)
                         {
                             Debug.WriteLine($"{this.FriendlyName} fetching {history.Symbol} from {range.Start} to {range.End}");
-                            var quotes = await this.DownloadTimeSeriesAsync(history.Symbol, range);
+                            var quotes = await this.DownloadTimeSeriesAsync(history.Symbol, stockQuoteUri, range);
                             if (quotes != null)
                             {
                                 history.UpdateHistory(quotes, range);
@@ -122,11 +128,20 @@ namespace Walkabout.StockQuotes
                 try
                 {
                     var range = new DateRange(earliest, DateTime.Today);
-                    Debug.WriteLine($"{this.FriendlyName} fetching {history.Symbol} from {range.Start} to {range.End}");
-                    var quotes = await this.DownloadTimeSeriesAsync(history.Symbol, range);
-                    if (quotes != null)
+
+                    DateTime today = DateTime.Today;
+                    if (range.Start.Date == today && range.End.Date == today)
                     {
-                        history.UpdateHistory(quotes, range);
+                        // then this was already handled by DownloadThrottledQuoteAsync
+                    }
+                    else
+                    {
+                        Debug.WriteLine($"{this.FriendlyName} fetching {history.Symbol} from {range.Start} to {range.End}");
+                        var quotes = await this.DownloadTimeSeriesAsync(history.Symbol, stockQuoteUri, range);
+                        if (quotes != null)
+                        {
+                            history.UpdateHistory(quotes, range);
+                        }
                     }
                 }
                 catch (StockSymbolNotFoundException)
@@ -137,7 +152,7 @@ namespace Walkabout.StockQuotes
             return true;
         }
 
-        private async Task<List<StockQuote>> DownloadTimeSeriesAsync(string symbol, DateRange range)
+        private async Task<List<StockQuote>> DownloadTimeSeriesAsync(string symbol, string apiEndpoint, DateRange range)
         {
             // Use https://api.marketstack.com/v2/eod with date_from and date_to in format yyyy-mm-dd
             // with limit=1000 and sort=ASC and symbols=symbol and page through as many pages needed to get
@@ -155,7 +170,9 @@ namespace Walkabout.StockQuotes
             List<StockQuote> quotes = new List<StockQuote>();
             while (hasMore)
             {
-                var uri = string.Format(stockQuoteUri, this.Settings.ApiKey, symbol, range.Start.ToString("yyyy-MM-dd"), range.End.ToString("yyyy-MM-dd"), offset);
+                var uri = (range != null) ? string.Format(apiEndpoint, this.Settings.ApiKey, symbol, range.Start.ToString("yyyy-MM-dd"), range.End.ToString("yyyy-MM-dd"), MaxPageLimit, offset)
+                    : string.Format(stockQuoteLatestUri, this.Settings.ApiKey, symbol); // intra-day request has fewer parameters.
+
                 try
                 {
                     await this.ThrottleSleep();
@@ -257,6 +274,7 @@ namespace Walkabout.StockQuotes
                     throw;
                 }
             }
+
             return quotes;
         }
 
