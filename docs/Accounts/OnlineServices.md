@@ -2,7 +2,7 @@
 
 Daily stock prices and exchange rates can be downloaded from a configured online service.  Select **Online Services...**  from the Online Menu to configure your service.
 
-When stock quote information is downloaded you will see full stock quote information available in the [Stock Chart](../Charts/StockChart.md).  
+When stock quote information is downloaded you will see full stock quote information available in the [Stock Chart](../Charts/StockChart.md).
 When Exchange Rate information is downloaded you will see up to date currency exchange rates in the
 [Currencies View](../Basics/Currencies.md).
 
@@ -28,8 +28,8 @@ next to your *.mmdb money database file.  There is also a special
 recently the stock quotes were updated and so on.  These cached files
 are used to efficiently compute the historical market value for your
 [investment accounts](InvestmentAccounts.md) which you can view by selecting
-different dates in the [Portfolio Report](../reports/InvestmentPortfolio.md)
-and in the [Networth Report](../reports/NetworthReport.md).
+different dates in the [Portfolio Report](../Reports/InvestmentPortfolio.md)
+and in the [Networth Report](../Reports/NetworthReport.md).
 
 
 

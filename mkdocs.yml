@@ -75,7 +75,7 @@ nav:
     - Account Aliases: Accounts/AccountAliases.md
     - Balancing Accounts: Accounts/BalancingAccounts.md
     - Statements: Accounts/Statements.md
-    - Stock Quote Services: Accounts/StockQuoteServices.md
+    - Online Services: Accounts/OnlineServices.md
     - Assets: Accounts/Assets.md
     - Cost Basis: Accounts/CostBasis.md
     - OFX Bank List: Accounts/OFXBankList.md
