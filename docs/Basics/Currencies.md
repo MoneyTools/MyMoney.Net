@@ -8,7 +8,8 @@ the `View/Currencies` view.
 
 The Culture Code specified in column 3 is used to format the numbers with the right currency symbol.
 
-If you have a fastFOREX.io API key you can enter it under [Online/Online Services...](Options.md) and MyMoney will automaticaly download the latest currency data from fastFOREX.
+If you have a fastFOREX.io API key you can enter it under [Online/Online Services...](../Accounts/OnlineServices.md) and
+MyMoney will automatically download the latest currency data from fastFOREX.
 
 ![fastforex](../Images/FastForex.png)
 
