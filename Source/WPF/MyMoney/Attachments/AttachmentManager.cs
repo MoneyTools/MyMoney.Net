@@ -509,7 +509,7 @@ namespace Walkabout.Attachments
             Thread.Sleep(1000); // give app time to startup...
 
 #if PerformanceBlocks
-            using (PerformanceBlock.Create(ComponentId.Money, CategoryId.Model, MeasurementId.ScanAttachments)) ;
+            using var block = PerformanceBlock.Create(ComponentId.Money, CategoryId.Model, MeasurementId.ScanAttachments);
 #endif
             try
             {

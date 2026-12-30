@@ -29,7 +29,7 @@ namespace Walkabout.Charts
         public CategoryChart()
         {
 #if PerformanceBlocks
-            using (PerformanceBlock.Create(ComponentId.Money, CategoryId.View, MeasurementId.CategoryChartInitialize)) ;
+            using var block = PerformanceBlock.Create(ComponentId.Money, CategoryId.View, MeasurementId.CategoryChartInitialize);
 #endif
             this.InitializeComponent();
             IsVisibleChanged += new DependencyPropertyChangedEventHandler(this.OnIsVisibleChanged);

@@ -412,7 +412,7 @@ namespace Walkabout.Views
         public TransactionsView()
         {
 #if PerformanceBlocks
-            using (PerformanceBlock.Create(ComponentId.Money, CategoryId.View, MeasurementId.TransactionViewInitialize)) ;
+            using var block = PerformanceBlock.Create(ComponentId.Money, CategoryId.View, MeasurementId.TransactionViewInitialize);
 #endif
 
             this.InitializeComponent();
@@ -1519,7 +1519,7 @@ namespace Walkabout.Views
         public void UpdateView(TransactionSelection selection, long selectedRowId)
         {
 #if PerformanceBlocks
-            using (PerformanceBlock.Create(ComponentId.Money, CategoryId.View, MeasurementId.UpdateView));            
+            using var block = PerformanceBlock.Create(ComponentId.Money, CategoryId.View, MeasurementId.UpdateView); 
 #endif
             // Back/Forwards navigation has happened so we are restoring a new view state, which may also involve
             // switching the layout type, query panel, and transaction filter.
@@ -2013,7 +2013,7 @@ namespace Walkabout.Views
             if (a != null)
             {
 #if PerformanceBlocks
-                using (PerformanceBlock.Create(ComponentId.Money, CategoryId.View, MeasurementId.ViewTransactions));
+                using var block = PerformanceBlock.Create(ComponentId.Money, CategoryId.View, MeasurementId.ViewTransactions);
 #endif
                 this.Commit();
                 this.FireBeforeViewStateChanged(); // Must come first.
@@ -2029,7 +2029,7 @@ namespace Walkabout.Views
         internal void ViewTransactions(IEnumerable<Transaction> toView, string filter = "")
         {
 #if PerformanceBlocks
-            using (PerformanceBlock.Create(ComponentId.Money, CategoryId.View, MeasurementId.ViewTransactions)) ;
+            using var block = PerformanceBlock.Create(ComponentId.Money, CategoryId.View, MeasurementId.ViewTransactions);
 #endif
             this.Commit();
             this.FireBeforeViewStateChanged(); // Must come first.
@@ -2076,7 +2076,7 @@ namespace Walkabout.Views
         internal void ViewTransactionsForPayee(Payee p, long selectedRowId)
         {
 #if PerformanceBlocks
-            using (PerformanceBlock.Create(ComponentId.Money, CategoryId.View, MeasurementId.ViewTransactions)) ;
+            using var block = PerformanceBlock.Create(ComponentId.Money, CategoryId.View, MeasurementId.ViewTransactions);
 #endif
             this.Commit();
             this.FireBeforeViewStateChanged(); // Must come first.
@@ -2092,7 +2092,7 @@ namespace Walkabout.Views
         internal void ViewTransactionsForSecurity(Security s, long selectedRowId)
         {
 #if PerformanceBlocks
-            using (PerformanceBlock.Create(ComponentId.Money, CategoryId.View, MeasurementId.ViewTransactions)) ;
+            using var block = PerformanceBlock.Create(ComponentId.Money, CategoryId.View, MeasurementId.ViewTransactions);
 #endif
             if (s != null)
             {
@@ -2109,7 +2109,7 @@ namespace Walkabout.Views
         internal void ViewTransactionsForCategory(Category c, long selectedRowId)
         {
 #if PerformanceBlocks
-            using (PerformanceBlock.Create(ComponentId.Money, CategoryId.View, MeasurementId.ViewTransactions)) ;
+            using var block = PerformanceBlock.Create(ComponentId.Money, CategoryId.View, MeasurementId.ViewTransactions);
 #endif
             this.Commit();
             this.FireBeforeViewStateChanged(); // Must come first.
@@ -2122,7 +2122,7 @@ namespace Walkabout.Views
         internal void ViewTransactionsForAdvancedQuery(QueryRow[] query)
         {
 #if PerformanceBlocks
-            using (PerformanceBlock.Create(ComponentId.Money, CategoryId.View, MeasurementId.ViewTransactions)) ;
+            using var block = PerformanceBlock.Create(ComponentId.Money, CategoryId.View, MeasurementId.ViewTransactions);
 #endif
             this.Commit();
             this.FireBeforeViewStateChanged(); // Must come first.
@@ -2210,8 +2210,7 @@ namespace Walkabout.Views
         internal void ViewTransactionRentalBuildingSingleYearDepartment(RentalBuildingSingleYearSingleDepartment contextToView)
         {
 #if PerformanceBlocks
-            using (PerformanceBlock.Create(ComponentId.Money, CategoryId.View, MeasurementId.ViewTransactions))
-            {
+            using var block = PerformanceBlock.Create(ComponentId.Money, CategoryId.View, MeasurementId.ViewTransactions);
 #endif
             this.FireBeforeViewStateChanged();
             this.SetActiveAccount(null, null, null, null, contextToView.Building);
@@ -2219,10 +2218,6 @@ namespace Walkabout.Views
             this.selector = new TransactionRentalSelector(null, contextToView);
             this.rentalContext = contextToView;
             this.UpdateView(TransactionSelection.Last, this.SelectedRowId);
-
-#if PerformanceBlocks
-            }
-#endif
         }
 
         internal IList<Transaction> GetSelectedTransactions()

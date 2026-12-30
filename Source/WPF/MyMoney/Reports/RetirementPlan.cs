@@ -461,19 +461,15 @@ namespace Walkabout.Reports
                 {
                     // Cache this funds object as it is expensive to compute.
 #if PerformanceBlocks
-                    using (PerformanceBlock.Create(ComponentId.Money, CategoryId.Model, MeasurementId.ReportPrepare))
-                    {
+                    using var blockPrepare = PerformanceBlock.Create(ComponentId.Money, CategoryId.Model, MeasurementId.ReportPrepare);
 #endif
-                        var date = state.ReportDate;
-                        this.funds = await this.CalculatePortfolioBalance(date);                        
-#if PerformanceBlocks
-                    }
-#endif
+                    var date = state.ReportDate;
+                    this.funds = await this.CalculatePortfolioBalance(date);                        
                 }
 
 
 #if PerformanceBlocks
-                using (PerformanceBlock.Create(ComponentId.Money, CategoryId.Model, MeasurementId.ReportGenerate)) ;
+                using var blockGenerate = PerformanceBlock.Create(ComponentId.Money, CategoryId.Model, MeasurementId.ReportGenerate);
 #endif
                 decimal futureIncome = this.state.DesiredAnnualIncome;
                 var funds = this.funds.Copy(); // make a modifiable copy.

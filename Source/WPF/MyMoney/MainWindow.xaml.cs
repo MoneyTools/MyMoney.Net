@@ -105,7 +105,7 @@ namespace Walkabout
         public MainWindow(Settings settings)
         {
 #if PerformanceBlocks
-            using (PerformanceBlock.Create(ComponentId.Money, CategoryId.View, MeasurementId.MainWindowInitialize));
+            using var block = PerformanceBlock.Create(ComponentId.Money, CategoryId.View, MeasurementId.MainWindowInitialize);
 #endif
             UiDispatcher.CurrentDispatcher = this.Dispatcher;
             this.settings = settings;
@@ -491,7 +491,7 @@ namespace Walkabout
                 clipboardMonitor.ClipboardUpdate += this.OnClipboardChanged;
             }
 #if PerformanceBlocks
-            using (PerformanceBlock.Create(ComponentId.Money, CategoryId.View, MeasurementId.Loaded));
+            using var block = PerformanceBlock.Create(ComponentId.Money, CategoryId.View, MeasurementId.Loaded);
 #endif
             if (!string.IsNullOrEmpty(this.newDatabaseName))
             {
@@ -1891,7 +1891,7 @@ namespace Walkabout
             Stopwatch watch = new Stopwatch();
 
 #if PerformanceBlocks
-            using (PerformanceBlock.Create(ComponentId.Money, CategoryId.Model, MeasurementId.Load)) ;
+            using var block = PerformanceBlock.Create(ComponentId.Money, CategoryId.Model, MeasurementId.Load);
 #endif
             try
             {
@@ -2827,7 +2827,7 @@ namespace Walkabout
         private async void FillInMissingUnitPrices(TransactionsView view, Security security, IEnumerable<Transaction> transactions)
         {
 #if PerformanceBlocks
-            using (PerformanceBlock.Create(ComponentId.Money, CategoryId.View, MeasurementId.UpdateStockQuoteHistory)) ;
+            using var block = PerformanceBlock.Create(ComponentId.Money, CategoryId.View, MeasurementId.UpdateStockQuoteHistory);
 #endif
             StockQuoteManager manager = (StockQuoteManager)this.quotes;
             StockQuoteHistory history = await manager.GetCachedHistory(security.Symbol);
@@ -3039,7 +3039,7 @@ namespace Walkabout
             }
 
 #if PerformanceBlocks
-            using (PerformanceBlock.Create(ComponentId.Money, CategoryId.View, MeasurementId.UpdateCharts)) ;
+            using var block = PerformanceBlock.Create(ComponentId.Money, CategoryId.View, MeasurementId.UpdateCharts);
 #endif
             this.myMoney.BeginUpdate(this);
             try

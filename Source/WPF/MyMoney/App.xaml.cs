@@ -41,7 +41,7 @@ namespace Walkabout
 #if PerformanceBlocks
             this.perfClient = new PerformanceClient();
             _ = this.perfClient.Start();
-            using (PerformanceBlock.Create(ComponentId.Money, CategoryId.View, MeasurementId.AppInitialize)) ;
+            using var block = PerformanceBlock.Create(ComponentId.Money, CategoryId.View, MeasurementId.AppInitialize);
 #endif
             var path = Path.Combine(Path.GetTempPath(), "MyMoney");
             var logs = Path.Combine(path, "Logs");

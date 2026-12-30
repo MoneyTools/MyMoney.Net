@@ -334,10 +334,8 @@ namespace Walkabout.Controls
 #if PerformanceBlocks
         protected override void PrepareContainerForItemOverride(DependencyObject element, object item)
         {
-            using (PerformanceBlock.Create(ComponentId.Money, CategoryId.View, MeasurementId.PrepareContainerForItemOverride))
-            {
-                base.PrepareContainerForItemOverride(element, item);
-            }
+            using var block = PerformanceBlock.Create(ComponentId.Money, CategoryId.View, MeasurementId.PrepareContainerForItemOverride);
+            base.PrepareContainerForItemOverride(element, item);
         }
 #endif
 

@@ -365,7 +365,7 @@ namespace Walkabout.StockQuotes
                             }
                             if (data != null && data.Data != null && data.Data.Count > 0)
                             {
-                                using (var scope = splits.CreateUpdateScope()) ;
+                                using var scope = splits.CreateUpdateScope();
 
                                 var earliestSplit = data.Data[0].Date;
 

@@ -1136,7 +1136,7 @@ namespace Walkabout.StockQuotes
                 {
 
 #if PerformanceBlocks
-                    using (PerformanceBlock.Create(ComponentId.Money, CategoryId.View, MeasurementId.DownloadStockQuoteHistory)) ;
+                    using var block = PerformanceBlock.Create(ComponentId.Money, CategoryId.View, MeasurementId.DownloadStockQuoteHistory);
 #endif
                     StockQuoteHistory history = null;
                     var info = this._downloadLog.GetInfo(symbol);

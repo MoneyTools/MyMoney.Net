@@ -55,7 +55,7 @@ namespace LovettSoftware.Charts
         protected override void OnInitialized(EventArgs e)
         {
 #if PerformanceBlocks
-            using (PerformanceBlock.Create(ComponentId.Money, CategoryId.View, MeasurementId.AreaChartInitialize)) ;
+            using var block = PerformanceBlock.Create(ComponentId.Money, CategoryId.View, MeasurementId.AreaChartInitialize);
 #endif
             base.OnInitialized(e);
 

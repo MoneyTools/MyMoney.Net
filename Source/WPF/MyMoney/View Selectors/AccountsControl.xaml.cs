@@ -294,7 +294,7 @@ namespace Walkabout.Views.Controls
         {
 
 #if PerformanceBlocks
-            using (PerformanceBlock.Create(ComponentId.Money, CategoryId.View, MeasurementId.AccountsControlInitialize))
+            using var block = PerformanceBlock.Create(ComponentId.Money, CategoryId.View, MeasurementId.AccountsControlInitialize);
 #endif
             this.InitializeComponent();
 

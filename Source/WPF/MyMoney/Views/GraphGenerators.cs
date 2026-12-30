@@ -46,7 +46,7 @@ namespace Walkabout.Views
         public IEnumerable<TrendValue> Generate()
         {
 #if PerformanceBlocks
-            using (PerformanceBlock.Create(ComponentId.Money, CategoryId.View, MeasurementId.GraphGenerate)) ;
+            using var block = PerformanceBlock.Create(ComponentId.Money, CategoryId.View, MeasurementId.GraphGenerate);
 #endif
             if (this.data != null)
             {
@@ -124,44 +124,44 @@ namespace Walkabout.Views
         /// </summary>
         public async Task Prepare(IStatusService status)
         {
-#if PerformanceBlocks
-            using (PerformanceBlock.Create(ComponentId.Money, CategoryId.View, MeasurementId.GraphPrepare)) ;
-#endif
-            // the lock locks out any change to the cache from background downloading of stock quotes
-            // while we are generating this graph.
-            using (var cacheLock = this.cache.BeginLock())
             {
-                Dictionary<string, Security> toLoad = new Dictionary<string, Security>();
-                foreach (var transaction in this.myMoney.Transactions.GetTransactionsFrom(this.account))
+#if PerformanceBlocks
+                using var blockPrepare = PerformanceBlock.Create(ComponentId.Money, CategoryId.View, MeasurementId.GraphPrepare);
+#endif
+                // the lock locks out any change to the cache from background downloading of stock quotes
+                // while we are generating this graph.
+                using (var cacheLock = this.cache.BeginLock())
                 {
-                    var symbol = transaction.InvestmentSecuritySymbol;
-                    if (!string.IsNullOrEmpty(symbol) && !toLoad.ContainsKey(symbol))
+                    Dictionary<string, Security> toLoad = new Dictionary<string, Security>();
+                    foreach (var transaction in this.myMoney.Transactions.GetTransactionsFrom(this.account))
                     {
-                        var s = transaction.InvestmentSecurity;
-                        toLoad[symbol] = s;
+                        var symbol = transaction.InvestmentSecuritySymbol;
+                        if (!string.IsNullOrEmpty(symbol) && !toLoad.ContainsKey(symbol))
+                        {
+                            var s = transaction.InvestmentSecurity;
+                            toLoad[symbol] = s;
+                        }
+                    }
+
+                    var keys = toLoad.Keys.ToArray();
+                    for (int i = 0; i < keys.Length; i++)
+                    {
+                        status.ShowProgress(0, keys.Length, 1);
+                        var symbol = keys[i];
+                        var s = toLoad[symbol];
+                        await this.cache.LoadIndexFromHistory(s);
+
+                        // setup pending stock splits.
+                        IList<StockSplit> splits = this.myMoney.StockSplits.GetStockSplitsForSecurity(s);
+                        this.pendingSplits[symbol] = splits;
                     }
                 }
-
-                var keys = toLoad.Keys.ToArray();
-                for (int i = 0; i < keys.Length; i++)
-                {
-                    status.ShowProgress(0, keys.Length, 1);
-                    var symbol = keys[i];
-                    var s = toLoad[symbol];
-                    await this.cache.LoadIndexFromHistory(s);
-
-                    // setup pending stock splits.
-                    IList<StockSplit> splits = this.myMoney.StockSplits.GetStockSplitsForSecurity(s);
-                    this.pendingSplits[symbol] = splits;
-                }
             }
-
             status.ShowProgress(0, 0, 0);
-
 
             this.graph = new List<TrendValue>();
 #if PerformanceBlocks
-            using (PerformanceBlock.Create(ComponentId.Money, CategoryId.View, MeasurementId.GraphGenerate)) ;
+            using var blockGenerate = PerformanceBlock.Create(ComponentId.Money, CategoryId.View, MeasurementId.GraphGenerate);
 #endif
             // the lock locks out any change to the cache from background downloading of stock quotes.
             using (var cacheLock = this.cache.BeginLock())
@@ -391,7 +391,7 @@ namespace Walkabout.Views
         public IEnumerable<TrendValue> Generate()
         {
 #if PerformanceBlocks
-            using (PerformanceBlock.Create(ComponentId.Money, CategoryId.View, MeasurementId.GraphGenerate)) ;
+            using var block = PerformanceBlock.Create(ComponentId.Money, CategoryId.View, MeasurementId.GraphGenerate);
 #endif
             string symbol = this.history.Symbol;
             foreach (var item in this.history.History)

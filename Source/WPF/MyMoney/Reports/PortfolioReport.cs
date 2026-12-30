@@ -204,7 +204,7 @@ namespace Walkabout.Reports
         {
             using (StreamWriter writer = new StreamWriter(filename, false, Encoding.UTF8))
             {
-                this.InternalGenerate(new CsvReportWriter(writer));
+                _ = this.InternalGenerate(new CsvReportWriter(writer));
             }
         }
 
