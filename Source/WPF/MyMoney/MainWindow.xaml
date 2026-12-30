@@ -121,9 +121,6 @@
         <ColumnDefinition Width="Auto" />
         <ColumnDefinition Width="Auto" />
         <!-- Menu -->
-        <ColumnDefinition Width="81.296" />
-        <ColumnDefinition Width="314.707"/>
-        <!-- spacer -->
         <ColumnDefinition Width="*" />
         <!--Toolbar buttons on the right side-->
         <ColumnDefinition Width="Auto" />
@@ -139,9 +136,9 @@
       </Button>
 
       <!-- REGULAR MENU -->
-      <Border Grid.Column="2" VerticalAlignment="Center" Grid.ColumnSpan="2">
+      <Border Grid.Column="2" VerticalAlignment="Center" >
 
-        <Menu x:Name="MainMenu" IsMainMenu="True" Grid.Column="1" VerticalAlignment="Center" >
+        <Menu x:Name="MainMenu" IsMainMenu="True" VerticalAlignment="Center" >
           <MenuItem x:Name="MenuFile" Header="_File">
             <MenuItem x:Name="MenuFileNew" Header="_New" Command="New"/>
             <MenuItem x:Name="MenuFileOpen" Header="_Open..." Command="Open"/>
@@ -245,7 +242,7 @@
       </Border>
 
       <!-- TOOLBAR BUTTONS -->
-      <StackPanel Orientation="Horizontal" Grid.Column="5" Margin="10,0,10,0">
+      <StackPanel Orientation="Horizontal" Grid.Column="5" Margin="10,0,10,0" >
 
         <Button x:Name="ButtonSynchronize" Command="p:AppCommands.CommandOnlineSyncAccount" >
           <StackPanel Orientation="Horizontal">

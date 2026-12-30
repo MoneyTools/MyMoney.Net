@@ -60,7 +60,8 @@ namespace Walkabout.StockQuotes
                 ApiRequestsPerDayLimit = 800,
                 ApiRequestsPerMonthLimit = 0,
                 HistoryEnabled = true,
-                SplitHistoryEnabled = false
+                SplitHistoryEnabled = false,
+                QuoteBatchSize = 1,
             };
         }
 
@@ -91,7 +92,7 @@ namespace Walkabout.StockQuotes
                     {
                         string json = sr.ReadToEnd();
                         JObject o = JObject.Parse(json);
-                        this.AssertSuccess(o);
+                        this.AssertSuccess(symbol, o);
                         JToken value;
                         if (o.TryGetValue("datetime", out value) && value.Type == JTokenType.String)
                         {
@@ -106,7 +107,7 @@ namespace Walkabout.StockQuotes
             return null;
         }
 
-        protected override async Task<StockQuote> DownloadThrottledQuoteAsync(string symbol)
+        protected override async Task<StockQuote> DownloadThrottledQuoteAsync(IEnumerable<string> symbol)
         {
             // Do nothing, it is more efficient to wait for the history download since our history
             // download can do mimimal work to "fill holes" in the history including getting most
@@ -155,7 +156,7 @@ namespace Walkabout.StockQuotes
                     {
                         string json = sr.ReadToEnd();
                         JObject o = JObject.Parse(json);
-                        this.AssertSuccess(o);
+                        this.AssertSuccess(symbol, o);
                         var quotes = this.ParseStockQuotes(o);
                         // Since we didn't implement DownloadThrottledQuoteAsync we need to notify here.
                         StockQuote latest = null;
@@ -176,7 +177,7 @@ namespace Walkabout.StockQuotes
             }
         }
 
-        private void AssertSuccess(JObject child)
+        private void AssertSuccess(string symbol, JObject child)
         {
             JToken value;
             if (child.TryGetValue("code", out value) && value.Type == JTokenType.Integer)
@@ -224,7 +225,7 @@ namespace Walkabout.StockQuotes
                     }
                     else if (code >= 400 && code < 500)
                     {
-                        throw new StockSymbolNotFoundException(msg);
+                        throw new StockSymbolNotFoundException(symbol, message != null ? message : $"http error code {code}");
                     }
                     throw new Exception(msg);
                 }

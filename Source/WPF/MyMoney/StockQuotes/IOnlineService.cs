@@ -15,7 +15,7 @@ namespace Walkabout.StockQuotes
             List<OnlineServiceSettings> result = new List<OnlineServiceSettings>();
             result.Add(TwelveData.GetDefaultSettings());
             result.Add(MarketStack.GetDefaultSettings());
-            result.Add(YahooFinance.GetDefaultSettings());
+            result.Add(MassiveData.GetDefaultSettings());
             result.Add(ExchangeRateService.GetDefaultSettings());
             return result;
         }
@@ -37,6 +37,7 @@ namespace Walkabout.StockQuotes
         private bool _historyEnabled;
         private bool _splitHistoryEnabled;
         private bool _intraDayEnabled;
+        private int _quoteBatchSize;
 
         public string Name
         {
@@ -171,6 +172,19 @@ namespace Walkabout.StockQuotes
             }
         }
 
+        public int QuoteBatchSize
+        {
+            get { return this._quoteBatchSize; }
+            set
+            {
+                if (this._quoteBatchSize != value)
+                {
+                    this._quoteBatchSize = value;
+                    this.OnPropertyChanged("QuoteBatchSize");
+                }
+            }
+        }
+
         public string OldName { get; internal set; }
 
         public event PropertyChangedEventHandler PropertyChanged;
@@ -193,6 +207,7 @@ namespace Walkabout.StockQuotes
             w.WriteElementString("HistoryEnabled", XmlConvert.ToString(this.HistoryEnabled));
             w.WriteElementString("SplitHistoryEnabled", XmlConvert.ToString(this.SplitHistoryEnabled));
             w.WriteElementString("IntraDayEnabled", XmlConvert.ToString(this.IntraDayEnabled));
+            w.WriteElementString("QuoteBatchSize", XmlConvert.ToString(this.QuoteBatchSize));
         }
 
         public void Deserialize(XmlReader r)
@@ -237,6 +252,10 @@ namespace Walkabout.StockQuotes
                     else if (r.Name == "IntraDayEnabled")
                     {
                         this.IntraDayEnabled = r.ReadElementContentAsBoolean();
+                    }
+                    else if (r.Name == "QuoteBatchSize")
+                    {
+                        this.QuoteBatchSize = r.ReadElementContentAsInt();
                     }
                 }
             }

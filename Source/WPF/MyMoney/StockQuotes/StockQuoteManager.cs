@@ -158,13 +158,9 @@ namespace Walkabout.StockQuotes
                 }
             }
             IStockQuoteService service = null;
-            if (PolygonStocks.IsMySettings(settings))
+            if (MassiveData.IsMySettings(settings))
             {
-                service = new PolygonStocks(settings, this.LogPath);
-            }
-            else if (YahooFinance.IsMySettings(settings))
-            {
-                service = new YahooFinance(settings, this.LogPath);
+                service = new MassiveData(settings, this.LogPath);
             }
             else if (TwelveData.IsMySettings(settings))
             {
@@ -204,14 +200,18 @@ namespace Walkabout.StockQuotes
 
         }
 
-        private void OnSymbolNotFound(object sender, string symbol)
+        private void OnSymbolNotFound(object sender, StockSymbolNotFoundException ex)
         {
             // Remember this quote was not found so we don't keep asking for it.
-            this._downloadLog.OnQuoteNotFound(symbol);
+            this._downloadLog.OnQuoteNotFound(ex.Symbol);
 
             lock (this._unknown)
             {
-                this._unknown.Add(symbol);
+                this._unknown.Add(ex.Symbol);
+            }
+            if (!string.IsNullOrEmpty(ex.Message))
+            {
+                this.AddError(ex.Message);
             }
         }
 

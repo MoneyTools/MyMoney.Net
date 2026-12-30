@@ -56,6 +56,7 @@ namespace Walkabout.StockQuotes
                 HistoryEnabled = true,
                 SplitHistoryEnabled = false,
                 IntraDayEnabled = false, // set to true if user is paying for such a plan.
+                QuoteBatchSize = 1, // does this change depending on account type?
             };
         }
 
@@ -64,8 +65,11 @@ namespace Walkabout.StockQuotes
             return settings.Name == name;
         }
 
-        protected override async Task<StockQuote> DownloadThrottledQuoteAsync(string symbol)
+        protected override async Task<StockQuote> DownloadThrottledQuoteAsync(IEnumerable<string> symbols)
         {
+            string symbol = symbols.First();
+            Debug.Assert(symbols.Count() == 1, "Internal error: QuoteBatchSize is 1 so we are expecting only one symbol here.");
+
             // fetching the latest prices then.
             if (this.Settings.IntraDayEnabled)
             {
@@ -191,7 +195,7 @@ namespace Walkabout.StockQuotes
                         }
                         else if (msg.StatusCode == System.Net.HttpStatusCode.UnprocessableContent)
                         {
-                            throw new StockSymbolNotFoundException(symbol);
+                            throw new StockSymbolNotFoundException(symbol, msg.StatusCode.ToString());
                         }
                         else
                         {
@@ -332,7 +336,7 @@ namespace Walkabout.StockQuotes
                     }
                     else if (msg.StatusCode == System.Net.HttpStatusCode.UnprocessableContent)
                     {
-                        throw new StockSymbolNotFoundException(symbol);
+                        throw new StockSymbolNotFoundException(symbol, msg.StatusCode.ToString());
                     }
                     else
                     {

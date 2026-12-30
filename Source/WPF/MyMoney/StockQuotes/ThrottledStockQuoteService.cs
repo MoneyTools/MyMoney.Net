@@ -1,6 +1,7 @@
 ﻿using ModernWpf.Controls;
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
 using System.Net;
 using System.Net.Http;
@@ -20,16 +21,6 @@ namespace Walkabout.StockQuotes
         public bool MonthlyLimitReached { get; set; }
         public bool DailyLimitReached { get; set; }
         public bool MinuteLimitReached { get; set; }
-    }
-
-    /// <summary>
-    /// The DownloadThrottledQuoteAsync or DownloadThrottledQuoteHistoryAsync implementation raise this exception to signal to
-    /// the ThrottledStockQuoteService that an stock symbol was not found, either it's invalid, or the service does not provide
-    /// info on this symbol.
-    /// </summary>
-    internal class StockSymbolNotFoundException : Exception
-    {
-        public StockSymbolNotFoundException(string msg) : base(msg) { }
     }
 
     /// <summary>
@@ -111,13 +102,13 @@ namespace Walkabout.StockQuotes
             }
         }
 
-        public event EventHandler<string> SymbolNotFound;
+        public event EventHandler<StockSymbolNotFoundException> SymbolNotFound;
 
-        protected void OnSymbolNotFound(string symbol)
+        protected void OnSymbolNotFound(StockSymbolNotFoundException se)
         {
             if (SymbolNotFound != null)
             {
-                SymbolNotFound(this, symbol);
+                SymbolNotFound(this, se);
             }
         }
 
@@ -185,7 +176,7 @@ namespace Walkabout.StockQuotes
             {
                 this._cancelled = false;
                 this._source = new CancellationTokenSource();
-                this._downloadTask = Task.Run(this.DownloadQuotes);
+                this._downloadTask = Task.Run(this.DownloadQuotes, this._source.Token);
             }
         }
 
@@ -193,10 +184,15 @@ namespace Walkabout.StockQuotes
         {
             try
             {
+                var batchSize = this._settings.QuoteBatchSize;
+                if (batchSize <= 0)
+                {
+                    batchSize = 1;
+                }
                 while (!this._cancelled)
                 {
                     int remaining = 0;
-                    string symbol = null;
+                    List<string> symbols = new List<string>();
                     lock (this._pending)
                     {
                         if (this._pending.Count == 0)
@@ -211,48 +207,49 @@ namespace Walkabout.StockQuotes
                                 this._retry.Clear();
                             }
                         }
-                        if (this._pending.Count > 0)
+                        remaining = this._pending.Count;
+                        while (symbols.Count < batchSize && remaining > 0)
                         {
-                            symbol = this._pending.FirstOrDefault();
+                            var symbol = this._pending.FirstOrDefault();
                             this._pending.Remove(symbol);
+                            if (symbol.IndexOfAny(this.illegalUrlChars) >= 0)
+                            {
+                                // since we are passing the symbol on an HTTP URI line, we can't pass Uri illegal characters...
+                                var msg = string.Format(Walkabout.Properties.Resources.SkippingSecurityIllegalSymbol, symbol);
+                                this.OnSymbolNotFound(new StockSymbolNotFoundException(symbol, msg));
+                            }
+                            else if (!string.IsNullOrEmpty(symbol))
+                            {
+                                symbols.Add(symbol);
+                            }
                             remaining = this._pending.Count;
                         }
                     }
-                    if (symbol == null)
+                    if (symbols.Count == 0)
                     {
                         // done!
                         break;
                     }
                     // even if it fails, we consider the job complete (from a progress point of view).
-                    this._completed++;
-
-                    // weed out any securities that have no symbol or have a 
-                    if (string.IsNullOrEmpty(symbol))
+                    this._completed += symbols.Count;
+                    this._cancelled = !await this.ServiceCallErrorHandling(symbols, async () =>
                     {
-                        // skip securities that have no symbol.
-                    }
-                    else if (symbol.IndexOfAny(this.illegalUrlChars) >= 0)
-                    {
-                        // since we are passing the symbol on an HTTP URI line, we can't pass Uri illegal characters...
-                        this.OnError(string.Format(Walkabout.Properties.Resources.SkippingSecurityIllegalSymbol, symbol));
-                        this.OnSymbolNotFound(symbol);
-                    }
-                    else
-                    {
-                        this._cancelled = !await this.ServiceCallErrorHandling(symbol, async () =>
+                        // this service doesn't want too many calls per second.
+                        var quote = await this.DownloadThrottledQuoteAsync(symbols);
+                        if (quote != null)
                         {
-                            // this service doesn't want too many calls per second.
-                            var quote = await this.DownloadThrottledQuoteAsync(symbol);
-                            if (quote != null)
-                            {
-                                this.OnQuoteAvailable(quote);
-                            }
-                        });
-                    }
+                            this.OnQuoteAvailable(quote);
+                        }
+                    });
                 }
             }
-            catch
+            catch (StockSymbolNotFoundException se)
             {
+                this.OnSymbolNotFound(se);
+            }
+            catch (Exception ex)
+            {
+                this.OnError(ex.Message);
             }
             this._completed = 0;
             if (this.PendingCount == 0)
@@ -295,7 +292,7 @@ namespace Walkabout.StockQuotes
             try
             {
                 this._source = new CancellationTokenSource();
-                var quote = await this.DownloadThrottledQuoteAsync("MSFT");
+                var quote = await this.DownloadThrottledQuoteAsync(new string[] { "MSFT" });
                 return string.Empty;
             }
             catch (Exception ex)
@@ -304,7 +301,7 @@ namespace Walkabout.StockQuotes
             }
         }
 
-        protected abstract Task<StockQuote> DownloadThrottledQuoteAsync(string symbol);
+        protected abstract Task<StockQuote> DownloadThrottledQuoteAsync(IEnumerable<string> symbols);
         protected abstract Task<bool> DownloadThrottledQuoteHistoryAsync(StockQuoteHistory history);
 
         public async Task<bool> UpdateHistory(StockQuoteHistory history)
@@ -313,13 +310,26 @@ namespace Walkabout.StockQuotes
             {
                 return false;
             }
+
+            var pending = this._downloadTask;
+            if (pending != null)
+            {
+                // we are busy downloading latest quotes, so wait on updating history until that is done.
+                await pending;
+                if (this._cancelled)
+                {
+                    // then the update quotes was cancelled so we should bail also.
+                    return false;
+                }
+            }
+
             bool updated = false;
             this._cancelled = false;
             this._source = new CancellationTokenSource();
             string symbol = history.Symbol;
             
             // this service doesn't want too many calls per second.
-            bool cancelled = !await this.ServiceCallErrorHandling(symbol, async () =>
+            bool cancelled = !await this.ServiceCallErrorHandling(new string[] { symbol }, async () =>
             {
                 updated = await this.DownloadThrottledQuoteHistoryAsync(history);
             });
@@ -357,7 +367,7 @@ namespace Walkabout.StockQuotes
             this._throttle.RecordCall();
         }
 
-        private async Task<bool> ServiceCallErrorHandling(string symbol, Func<Task> action)
+        private async Task<bool> ServiceCallErrorHandling(IList<string> symbols, Func<Task> action)
         {
             Exception ex = null;
             try
@@ -371,7 +381,8 @@ namespace Walkabout.StockQuotes
                 {
                     if (we.Status != WebExceptionStatus.RequestCanceled)
                     {
-                        this.OnError(string.Format(Walkabout.Properties.Resources.ErrorFetchingSymbols, symbol) + "\r\n" + we.Message);
+                        var symbolsJoined = string.Join(",", symbols);
+                        this.OnError(string.Format(Walkabout.Properties.Resources.ErrorFetchingSymbols, symbolsJoined) + "\r\n" + we.Message);
                     }
                     else
                     {
@@ -423,9 +434,9 @@ namespace Walkabout.StockQuotes
                 }
                 return false;
             }
-            catch (StockSymbolNotFoundException)
+            catch (StockSymbolNotFoundException se)
             {
-                this.OnSymbolNotFound(symbol);
+                this.OnSymbolNotFound(se);
             }
             catch (Exception e)
             {
@@ -438,10 +449,14 @@ namespace Walkabout.StockQuotes
 
             if (ex != null)
             {
-                string message = string.Format(Walkabout.Properties.Resources.ErrorFetchingSymbols, symbol) + "\r\n" + ex.Message;
+                var symbolsJoined = string.Join(",", symbols);
+                string message = string.Format(Walkabout.Properties.Resources.ErrorFetchingSymbols, symbolsJoined) + "\r\n" + ex.Message;
                 lock (this._retry)
                 {
-                    this._retry.Add(symbol);
+                    foreach (var symbol in symbols)
+                    {
+                        this._retry.Add(symbol);
+                    }
                 }
                 this.OnComplete(this.PendingCount == 0, message);
             }

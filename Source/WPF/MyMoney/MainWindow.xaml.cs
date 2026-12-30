@@ -4953,7 +4953,7 @@ namespace Walkabout
             {
                 version = this.GetType().Assembly.GetName().Version.ToString();
             }
-            var msg = string.Format("MyMoney, Version {0}\r\n\r\nData provided by TwelveData, Yahoo, fastforex.io and MarketStack", version);
+            var msg = string.Format("MyMoney, Version {0}\r\n\r\nData provided by TwelveData, Massive, fastforex.io and MarketStack", version);
             MessageBoxEx.Show(msg, "About", MessageBoxButton.OK, MessageBoxImage.Information);
         }
 

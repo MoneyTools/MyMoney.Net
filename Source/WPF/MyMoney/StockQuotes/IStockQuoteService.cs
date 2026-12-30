@@ -30,6 +30,17 @@ namespace Walkabout.StockQuotes
         public bool Complete { get; set; }
     }
 
+    /// <summary>
+    /// This exception is raised to signal to that a stock symbol was not found, either it's invalid, or the service does not provide
+    /// info on this symbol.
+    /// </summary>
+    public class StockSymbolNotFoundException : Exception
+    {
+        public StockSymbolNotFoundException(string symbol, string msg) : base(msg) { this.Symbol = symbol; }
+        public string Symbol { get; set; }
+    }
+
+
     public interface IStockQuoteService
     {
         /// <summary>
@@ -102,7 +113,7 @@ namespace Walkabout.StockQuotes
         /// <summary>
         /// Event means a given stock quote symbol was not found by the stock quote service.  
         /// </summary>
-        event EventHandler<string> SymbolNotFound;
+        event EventHandler<StockSymbolNotFoundException> SymbolNotFound;
 
         /// <summary>
         /// If some error happens fetching a quote, this event is raised.
@@ -128,7 +139,7 @@ namespace Walkabout.StockQuotes
         bool IsSuspended { get; }
 
         /// <summary>
-        /// Stop all pending requests
+        /// Stop all pending requests.  But allow new requests after this.
         /// </summary>
         void Cancel();
     }
