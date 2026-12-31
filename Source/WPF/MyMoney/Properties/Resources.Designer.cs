@@ -19,7 +19,7 @@ namespace Walkabout.Properties {
     // class via a tool like ResGen or Visual Studio.
     // To add or remove a member, edit your .ResX file then rerun ResGen
     // with the /str option, or rebuild your VS project.
-    [global::System.CodeDom.Compiler.GeneratedCodeAttribute("System.Resources.Tools.StronglyTypedResourceBuilder", "17.0.0.0")]
+    [global::System.CodeDom.Compiler.GeneratedCodeAttribute("System.Resources.Tools.StronglyTypedResourceBuilder", "18.0.0.0")]
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
     [global::System.Runtime.CompilerServices.CompilerGeneratedAttribute()]
     internal class Resources {
@@ -124,6 +124,51 @@ namespace Walkabout.Properties {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to {0} download cancelled.
+        /// </summary>
+        internal static string DownloadCancelled {
+            get {
+                return ResourceManager.GetString("DownloadCancelled", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} download complete.
+        /// </summary>
+        internal static string DownloadComplete {
+            get {
+                return ResourceManager.GetString("DownloadComplete", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Download history complete.
+        /// </summary>
+        internal static string DownloadHistoryComplete {
+            get {
+                return ResourceManager.GetString("DownloadHistoryComplete", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Download history error: {0}.
+        /// </summary>
+        internal static string DownloadHistoryError {
+            get {
+                return ResourceManager.GetString("DownloadHistoryError", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Downloading history for {0}....
+        /// </summary>
+        internal static string DownloadingHistory {
+            get {
+                return ResourceManager.GetString("DownloadingHistory", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Account with name &apos;{0}&apos; already exists, would you like to use the existing account instead?.
         /// </summary>
         internal static string DuplicateAccount {
@@ -165,6 +210,24 @@ namespace Walkabout.Properties {
         internal static string FoundUnknownStockQuotes {
             get {
                 return ResourceManager.GetString("FoundUnknownStockQuotes", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to History updated for {0}.
+        /// </summary>
+        internal static string HistoryUpdatedFor {
+            get {
+                return ResourceManager.GetString("HistoryUpdatedFor", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} fetching {1} from {2} to {3}&quot;.
+        /// </summary>
+        internal static string HistoryUpdating {
+            get {
+                return ResourceManager.GetString("HistoryUpdating", resourceCulture);
             }
         }
         
@@ -286,6 +349,15 @@ namespace Walkabout.Properties {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to SplitHistoryEnabled is false on the the {0} Online Settings.
+        /// </summary>
+        internal static string SplitHistoryNotEnabled {
+            get {
+                return ResourceManager.GetString("SplitHistoryNotEnabled", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to SQL Server Backup Files (*.dat)|*.dat.
         /// </summary>
         internal static string SqlServerBackupFileFilter {
@@ -340,6 +412,33 @@ namespace Walkabout.Properties {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to No data returned.
+        /// </summary>
+        internal static string StockQuoteNoData {
+            get {
+                return ResourceManager.GetString("StockQuoteNoData", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Quote received for {0}, closed on {1} at {2}..
+        /// </summary>
+        internal static string StockQuoteReceived {
+            get {
+                return ResourceManager.GetString("StockQuoteReceived", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} stock quote service needs to sleep for {1} {2}.
+        /// </summary>
+        internal static string StockQuoteRequiresSleep {
+            get {
+                return ResourceManager.GetString("StockQuoteRequiresSleep", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Unhanded exception processing stock quote results.
         /// </summary>
         internal static string StockQuotesException {
@@ -363,6 +462,15 @@ namespace Walkabout.Properties {
         internal static string StockServiceMonthlyQuotaExceeded {
             get {
                 return ResourceManager.GetString("StockServiceMonthlyQuotaExceeded", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No stock history service enabled..
+        /// </summary>
+        internal static string StockServiceNotConfigured {
+            get {
+                return ResourceManager.GetString("StockServiceNotConfigured", resourceCulture);
             }
         }
         

@@ -9,6 +9,7 @@ using System.Text;
 using System.Threading.Tasks;
 using System.Xml;
 using System.Xml.Serialization;
+using Walkabout.Properties;
 
 namespace Walkabout.StockQuotes
 {
@@ -92,7 +93,7 @@ namespace Walkabout.StockQuotes
                         StockQuote quote = this.ParseStockQuote(o);
                         if (quote == null || quote.Symbol == null)
                         {
-                            throw new StockSymbolNotFoundException(symbol, "No data returned");
+                            throw new StockSymbolNotFoundException(symbol, Resources.StockQuoteNoData);
                         }
                         else if (string.Compare(quote.Symbol, symbol, StringComparison.OrdinalIgnoreCase) != 0)
                         {

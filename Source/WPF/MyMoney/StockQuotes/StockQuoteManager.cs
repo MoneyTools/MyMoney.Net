@@ -14,7 +14,7 @@ using System.Windows.Input;
 using System.Windows.Xps.Serialization;
 using System.Xml;
 using System.Xml.Serialization;
-using Walkabout.Configuration;
+using Walkabout.Properties;
 using Walkabout.Controls;
 using Walkabout.Data;
 using Walkabout.Utilities;
@@ -207,7 +207,7 @@ namespace Walkabout.StockQuotes
         {
             var service = (IStockQuoteService)sender;
             var range = e.LastRangeFetched;
-            this.status.ShowOutput($"{service.FriendlyName} fetching {e.Symbol} from {range.Start} to {range.End}");
+            this.status.ShowOutput(string.Format(Resources.HistoryUpdating, service.FriendlyName, e.Symbol, range.Start, range.End));
         }
 
         private void OnSymbolNotFound(object sender, StockSymbolNotFoundException ex)
@@ -341,7 +341,7 @@ namespace Walkabout.StockQuotes
             {
                 OutputPane output = (OutputPane)this.provider.GetService(typeof(OutputPane));
                 output.Clear();
-                output.AppendHeading(Walkabout.Properties.Resources.StockQuoteCaption);
+                output.AppendHeading(Resources.StockQuoteCaption);
             }));
 
             DateTime workDay = holidays.MostRecentWorkDay;
@@ -360,9 +360,9 @@ namespace Walkabout.StockQuotes
                     batch.Add(s.Symbol);
                 }
             }
-
-            bool foundService = false;
+            
             IStockQuoteService service = this.GetQuoteService();
+            bool foundService = service != null;
             if (service != null && batch.Count > 0)
             {
                 HistoryDownloader downloader = this.GetDownloader(service);
@@ -375,13 +375,11 @@ namespace Walkabout.StockQuotes
                     // update the history just in case MyMoney has not been running for a while.
                     downloader.BeginFetchHistory(batch, false);
                 });
-                foundService = true;
-
             }
 
             if (!foundService)
             {
-                this.AddStatus(Walkabout.Properties.Resources.ConfigureStockQuoteService);
+                this.AddStatus(Resources.ConfigureStockQuoteService);
                 UiDispatcher.BeginInvoke(new Action(this.UpdateUI));
             }
         }
@@ -445,7 +443,7 @@ namespace Walkabout.StockQuotes
 
         private void OnHistoryAvailable(object sender, StockQuoteHistory history)
         {
-            this.ShowMainWindowStatus($"History updated for {history.Symbol}");
+            this.ShowMainWindowStatus(string.Format(Resources.HistoryUpdatedFor, history.Symbol));
             if (HistoryAvailable != null)
             {
                 UiDispatcher.BeginInvoke(() =>
@@ -465,7 +463,7 @@ namespace Walkabout.StockQuotes
         {
             Tuple<int, int> progress = this.GetProgress();
             this.status.ShowProgress(e.Name, 0, progress.Item1, progress.Item2);
-            this.status.ShowOutput($"Quote received for {e.Symbol}, closed on {e.Date.ToShortDateString()} at {e.Close.ToString("C2")}");
+            this.status.ShowOutput(string.Format(Resources.StockQuoteReceived, e.Symbol, e.Date.ToShortDateString(), e.Close.ToString("C2")));
 
             lock (this.fetched)
             {
@@ -505,7 +503,7 @@ namespace Walkabout.StockQuotes
             {
                 if (this._unknown.Count > 0)
                 {
-                    this.AddError(string.Format(Walkabout.Properties.Resources.FoundUnknownStockQuotes,
+                    this.AddError(string.Format(Resources.FoundUnknownStockQuotes,
                         string.Join(',', this._unknown.ToArray())));
                 }
                 this._unknown.Clear();
@@ -651,7 +649,7 @@ namespace Walkabout.StockQuotes
             }
             catch (Exception e)
             {
-                MessageBoxEx.Show(e.ToString(), Walkabout.Properties.Resources.StockQuotesException, MessageBoxButton.OK, MessageBoxImage.Error);
+                MessageBoxEx.Show(e.ToString(), Resources.StockQuotesException, MessageBoxButton.OK, MessageBoxImage.Error);
             }
             finally
             {
@@ -752,7 +750,7 @@ namespace Walkabout.StockQuotes
 
         internal void BeginDownloadHistory(string symbol, bool forceUpdate = false)
         {
-            this.ShowMainWindowStatus($"Downloading history for {symbol}...");
+            this.ShowMainWindowStatus(string.Format(Resources.DownloadingHistory, symbol));
             this._firstError = true;
             var service = this.GetQuoteService();
             if (service != null)
@@ -761,7 +759,7 @@ namespace Walkabout.StockQuotes
             }
             else
             {
-                this.ShowMainWindowStatus($"No stock history service enabled.");
+                this.ShowMainWindowStatus(Resources.StockServiceNotConfigured);
             }
         }
 
@@ -1182,7 +1180,7 @@ namespace Walkabout.StockQuotes
                         }
                         catch (Exception ex)
                         {
-                            this.OnError("Download history error: " + ex.Message);
+                            this.OnError(string.Format(Resources.DownloadHistoryError, ex.Message));
                         }
                     }
                     if (history != null)
@@ -1192,7 +1190,7 @@ namespace Walkabout.StockQuotes
                 }
             }
             this._downloadingHistory = false;
-            this.OnStatus("Download history complete");
+            this.OnStatus(Resources.DownloadHistoryComplete);
         }
 
         private void OnError(string message)

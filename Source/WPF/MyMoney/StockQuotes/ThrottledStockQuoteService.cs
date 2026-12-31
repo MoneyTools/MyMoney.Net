@@ -8,6 +8,7 @@ using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
 using Walkabout.Data;
+using Walkabout.Properties;
 
 namespace Walkabout.StockQuotes
 {
@@ -166,7 +167,7 @@ namespace Walkabout.StockQuotes
 
             if (string.IsNullOrEmpty(this._settings.ApiKey))
             {
-                this.OnComplete(true, Walkabout.Properties.Resources.ConfigureStockQuoteService);
+                this.OnComplete(true, Resources.ConfigureStockQuoteService);
                 return;
             }
 
@@ -227,7 +228,7 @@ namespace Walkabout.StockQuotes
                             if (symbol.IndexOfAny(this.illegalUrlChars) >= 0)
                             {
                                 // since we are passing the symbol on an HTTP URI line, we can't pass Uri illegal characters...
-                                var msg = string.Format(Walkabout.Properties.Resources.SkippingSecurityIllegalSymbol, symbol);
+                                var msg = string.Format(Resources.SkippingSecurityIllegalSymbol, symbol);
                                 this.OnSymbolNotFound(new StockSymbolNotFoundException(symbol, msg));
                             }
                             else if (!string.IsNullOrEmpty(symbol))
@@ -269,11 +270,11 @@ namespace Walkabout.StockQuotes
             this._completed = 0;
             if (this.PendingCount == 0)
             {
-                this.OnComplete(true, this.FriendlyName + " download complete");
+                this.OnComplete(true, string.Format(Resources.DownloadComplete, this.FriendlyName));
             }
             else
             {
-                this.OnComplete(false, this.FriendlyName + " download cancelled");
+                this.OnComplete(false, string.Format(Resources.DownloadCancelled, this.FriendlyName));
             }
             this._downloadTask = null;
         }
@@ -285,7 +286,7 @@ namespace Walkabout.StockQuotes
             {
                 string suffix = (ms > 1000) ? "seconds" : "ms";
                 int amount = (ms > 1000) ? ms / 1000 : ms;
-                this.OnError(string.Format("{0} stock quote service needs to sleep for {1} {2}", this.FriendlyName, suffix, amount));
+                this.OnError(string.Format(Resources.StockQuoteRequiresSleep, this.FriendlyName, suffix, amount));
 
                 this.OnSuspended(true);
                 while (!this._cancelled && ms > 0)
@@ -372,7 +373,7 @@ namespace Walkabout.StockQuotes
             // You can only call this if the Settings
             if (this.Settings.SplitHistoryEnabled)
             {
-                throw new InvalidOperationException("SplitHistoryEnabled is false on the active OnlineServiceSettings");
+                throw new InvalidOperationException(string.Format(Resources.SplitHistoryNotEnabled, this.FriendlyName));
             }
             await Task.CompletedTask;
             throw new NotImplementedException();
@@ -398,7 +399,7 @@ namespace Walkabout.StockQuotes
                     if (we.Status != WebExceptionStatus.RequestCanceled)
                     {
                         var symbolsJoined = string.Join(",", symbols);
-                        this.OnError(string.Format(Walkabout.Properties.Resources.ErrorFetchingSymbols, symbolsJoined) + "\r\n" + we.Message);
+                        this.OnError(string.Format(Resources.ErrorFetchingSymbols, symbolsJoined) + "\r\n" + we.Message);
                     }
                     else
                     {
@@ -466,7 +467,7 @@ namespace Walkabout.StockQuotes
             if (ex != null)
             {
                 var symbolsJoined = string.Join(",", symbols);
-                string message = string.Format(Walkabout.Properties.Resources.ErrorFetchingSymbols, symbolsJoined) + "\r\n" + ex.Message;
+                string message = string.Format(Resources.ErrorFetchingSymbols, symbolsJoined) + "\r\n" + ex.Message;
                 lock (this._retry)
                 {
                     foreach (var symbol in symbols)

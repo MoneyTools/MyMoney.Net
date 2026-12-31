@@ -295,6 +295,12 @@
   <data name="StockServiceQuotaExceeded" xml:space="preserve">
     <value>Stock quote service quota has been exceeded, try again later.</value>
   </data>
+	<data name="StockServiceNotConfigured" xml:space="preserve">
+    <value>No stock history service enabled.</value>
+  </data>
+	<data name="StockQuoteReceived" xml:space="preserve">
+    <value>Quote received for {0}, closed on {1} at {2}.</value>
+  </data>
   <data name="FetchedStockQuotes" xml:space="preserve">
     <value>Fetched stock quotes {0}</value>
   </data>
@@ -307,4 +313,35 @@
   <data name="DifferentSymbolReturned" xml:space="preserve">
     <value>Stock quote request for symbol {0} returned a different symbol {1}</value>
   </data>
+	<data name="SplitHistoryNotEnabled" xml:space="preserve">
+		<value>SplitHistoryEnabled is false on the the {0} Online Settings</value>
+	</data>
+	<data name="DownloadComplete" xml:space="preserve">
+		<value>{0} download complete</value>
+	</data>
+	<data name="DownloadCancelled" xml:space="preserve">
+		<value>{0} download cancelled</value>
+	</data>
+	<data name="StockQuoteRequiresSleep" xml:space="preserve">
+		<value>{0} stock quote service needs to sleep for {1} {2}</value>
+	</data>
+	<data name="DownloadHistoryError" xml:space="preserve">
+		<value>Download history error: {0}</value>
+	</data>
+	<data name="DownloadHistoryComplete" xml:space="preserve">
+		<value>Download history complete</value>
+	</data>
+	<data name="DownloadingHistory" xml:space="preserve">
+		<value>Downloading history for {0}...</value>
+	</data>
+	<data name="HistoryUpdatedFor" xml:space="preserve">
+		<value>History updated for {0}</value>
+	</data>
+	<data name="HistoryUpdating" xml:space="preserve">
+		<value>{0} fetching {1} from {2} to {3}"</value>
+	</data>
+	<data name="StockQuoteNoData" xml:space="preserve">
+		<value>No data returned</value>
+	</data>
+	
 </root>
