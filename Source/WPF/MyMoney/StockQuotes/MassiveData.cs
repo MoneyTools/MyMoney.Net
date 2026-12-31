@@ -17,7 +17,7 @@ namespace Walkabout.StockQuotes
     /// </summary>
     internal class MassiveData : ThrottledStockQuoteService
     {
-        private static readonly string name = "Polygon";
+        private static readonly string name = "Massive";
         private static readonly string baseAddress = "https://api.massive.com/";
         // {0}=symbol
         private const string stockQuoteUri = "https://api.massive.com/v2/aggs/ticker/{0}/prev?adjusted=true";
@@ -45,7 +45,7 @@ namespace Walkabout.StockQuotes
                 Name = name,
                 ServiceType = "StockQuote",
                 Address = baseAddress,
-                OldName = "https://polygon.io/",
+                OldName = "Polygon",
                 ApiKey = "",
                 ApiRequestsPerMinuteLimit = 5,
                 ApiRequestsPerDayLimit = 0,
@@ -59,8 +59,12 @@ namespace Walkabout.StockQuotes
             return settings.Name == name;
         }
 
-        protected override async Task<StockQuote> DownloadThrottledQuoteAsync(IEnumerable<string> symbols)
+        protected override async Task<StockQuote[]> DownloadThrottledQuoteAsync(IEnumerable<string> symbols)
         {
+            if (string.IsNullOrEmpty(this.Settings.ApiKey))
+            {
+                throw new Exception("API Key for Massive is missing");
+            }
             // This takes a long time when throttled to 5 api calls per minute!                      
             string symbol = symbols.First();
             Debug.Assert(symbols.Count() == 1, "Internal error: QuoteBatchSize is 1 so we are expecting only one symbol here.");
@@ -96,7 +100,7 @@ namespace Walkabout.StockQuotes
                         }
                         else
                         {
-                            return quote;
+                            return new StockQuote[] { quote };
                         }
                     }
                 }

@@ -261,6 +261,23 @@ namespace Walkabout.StockQuotes
             }
         }
 
+        internal void UpdateDefaults(OnlineServiceSettings item)
+        {
+            this.Name = item.Name; // in case it was renamed.
+            this.Address = item.Address;
+            if (item.QuoteBatchSize != 0 && this.QuoteBatchSize == 0)
+            {
+                this.QuoteBatchSize = item.QuoteBatchSize;
+            }
+            if (item.IntraDayEnabled && !this.IntraDayEnabled)
+            {
+                this.IntraDayEnabled = item.IntraDayEnabled;
+            }
+            if (string.IsNullOrEmpty(this.ServiceType) && !string.IsNullOrEmpty(item.ServiceType))
+            {
+                this.ServiceType = item.ServiceType;
+            }
+        }
     }
 
 }

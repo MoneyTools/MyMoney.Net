@@ -102,6 +102,18 @@ namespace Walkabout.StockQuotes
             }
         }
 
+        public event EventHandler<StockQuoteHistory> HistoryAvailable;
+
+
+        protected void OnHistoryAvailable(StockQuoteHistory history)
+        {
+            if (HistoryAvailable != null)
+            {
+                HistoryAvailable(this, history);
+            }
+        }
+
+
         public event EventHandler<StockSymbolNotFoundException> SymbolNotFound;
 
         protected void OnSymbolNotFound(StockSymbolNotFoundException se)
@@ -189,7 +201,7 @@ namespace Walkabout.StockQuotes
                 {
                     batchSize = 1;
                 }
-                while (!this._cancelled)
+                while (!this._cancelled && !this._disabled && !string.IsNullOrEmpty(this._settings.ApiKey))
                 {
                     int remaining = 0;
                     List<string> symbols = new List<string>();
@@ -235,10 +247,13 @@ namespace Walkabout.StockQuotes
                     this._cancelled = !await this.ServiceCallErrorHandling(symbols, async () =>
                     {
                         // this service doesn't want too many calls per second.
-                        var quote = await this.DownloadThrottledQuoteAsync(symbols);
-                        if (quote != null)
+                        var quotes = await this.DownloadThrottledQuoteAsync(symbols);
+                        if (quotes != null)
                         {
-                            this.OnQuoteAvailable(quote);
+                            foreach (var quote in quotes)
+                            {
+                                this.OnQuoteAvailable(quote);
+                            }                        
                         }
                     });
                 }
@@ -292,7 +307,7 @@ namespace Walkabout.StockQuotes
             try
             {
                 this._source = new CancellationTokenSource();
-                var quote = await this.DownloadThrottledQuoteAsync(new string[] { "MSFT" });
+                var quotes = await this.DownloadThrottledQuoteAsync(new string[] { "MSFT" });
                 return string.Empty;
             }
             catch (Exception ex)
@@ -301,7 +316,7 @@ namespace Walkabout.StockQuotes
             }
         }
 
-        protected abstract Task<StockQuote> DownloadThrottledQuoteAsync(IEnumerable<string> symbols);
+        protected abstract Task<StockQuote[]> DownloadThrottledQuoteAsync(IEnumerable<string> symbols);
         protected abstract Task<bool> DownloadThrottledQuoteHistoryAsync(StockQuoteHistory history);
 
         public async Task<bool> UpdateHistory(StockQuoteHistory history)
@@ -312,7 +327,7 @@ namespace Walkabout.StockQuotes
             }
 
             var pending = this._downloadTask;
-            if (pending != null)
+            while (pending != null)
             {
                 // we are busy downloading latest quotes, so wait on updating history until that is done.
                 await pending;
@@ -321,6 +336,7 @@ namespace Walkabout.StockQuotes
                     // then the update quotes was cancelled so we should bail also.
                     return false;
                 }
+                pending = this._downloadTask;
             }
 
             bool updated = false;

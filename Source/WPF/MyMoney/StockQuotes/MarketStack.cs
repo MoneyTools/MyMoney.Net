@@ -20,7 +20,7 @@ namespace Walkabout.StockQuotes
         private static int MaxPageLimit = 1000;
         private static readonly string name = "MarketStack";
         private static readonly string baseAddress = "https://api.apilayer.net/marketstack/v2/";
-        private const string stockQuoteUri = "https://api.apilayer.net/marketstack/v2/eod?access_key={0}&symbols={1}&date_from={2}&date_to={3}&limit={4}&offset={5}&sort=ASC";
+        private const string stockQuoteUri = "https://api.apilayer.net/marketstack/v2/eod?access_key={0}&symbols={1}&date_from={2}&date_to={3}&limit={4}&offset={5}&sort=ASC&limit=1000";
         private const string stockQuoteLatestUri = "https://api.apilayer.net/marketstack/v2/eod/latest?access_key={0}&symbols={1}&limit=1000&offset=0&sort=ASC";
         private const string stockSplitsUri = "https://api.apilayer.net/marketstack/v2/splits?access_key={0}&symbols={1}&date_from={2}&limit=1000&sort=ASC";
         private bool stockSplitsForbidden; // api key is not sufficient
@@ -56,7 +56,7 @@ namespace Walkabout.StockQuotes
                 HistoryEnabled = true,
                 SplitHistoryEnabled = false,
                 IntraDayEnabled = false, // set to true if user is paying for such a plan.
-                QuoteBatchSize = 1, // does this change depending on account type?
+                QuoteBatchSize = 100,
             };
         }
 
@@ -65,17 +65,18 @@ namespace Walkabout.StockQuotes
             return settings.Name == name;
         }
 
-        protected override async Task<StockQuote> DownloadThrottledQuoteAsync(IEnumerable<string> symbols)
+        protected override async Task<StockQuote[]> DownloadThrottledQuoteAsync(IEnumerable<string> symbols)
         {
-            string symbol = symbols.First();
-            Debug.Assert(symbols.Count() == 1, "Internal error: QuoteBatchSize is 1 so we are expecting only one symbol here.");
-
+            if (string.IsNullOrEmpty(this.Settings.ApiKey))
+            {
+                throw new Exception("API Key for MarketStack is missing");
+            }
             // fetching the latest prices then.
             if (this.Settings.IntraDayEnabled)
             {
-                Debug.WriteLine($"{this.FriendlyName} fetching {symbol} intraday data");
-                var quotes = await this.DownloadTimeSeriesAsync(symbol, stockQuoteLatestUri, null);
-                return quotes.FirstOrDefault();
+                Debug.WriteLine($"{this.FriendlyName} fetching {string.Join(",", symbols)} intraday data");
+                var quotes = await this.DownloadTimeSeriesAsync(symbols, stockQuoteLatestUri, null);
+                return quotes.ToArray();
             }
             return null;
         }
@@ -88,8 +89,12 @@ namespace Walkabout.StockQuotes
                 // don't keep trying to download quotes that don't exist.
                 return false;
             }
+            if (string.IsNullOrEmpty(this.Settings.ApiKey))
+            {
+                throw new Exception("API Key for MarketStack is missing");
+            }
 
-            var earliest = history.EarliestTime.HasValue ? history.EarliestTime.Value : DateTime.Today.AddYears(-10);
+            var earliest = history.EarliestTime.HasValue ? history.EarliestTime.Value : DateTime.Today.AddYears(-30);
             int years = (DateTime.Today.Year - earliest.Year) + 1;
 
             var entry = history.History.LastOrDefault();
@@ -99,21 +104,15 @@ namespace Walkabout.StockQuotes
                 {
                     try
                     {
-                        if (range.Start < earliest)
-                        {
-                            range.Start = earliest;
-                        }
-                        if (range.End < earliest)
-                        {
-                            range.End = earliest;
-                        }
                         if (range.Start < range.End)
                         {
                             Debug.WriteLine($"{this.FriendlyName} fetching {history.Symbol} from {range.Start} to {range.End}");
-                            var quotes = await this.DownloadTimeSeriesAsync(history.Symbol, stockQuoteUri, range);
+                            var quotes = await this.DownloadTimeSeriesAsync(new string[] { history.Symbol }, stockQuoteUri, range);
                             if (quotes != null)
                             {
                                 history.UpdateHistory(quotes, range);
+                                history.LastRangeFetched = range;
+                                this.OnHistoryAvailable(history);
                             }
                         }
                     }
@@ -141,7 +140,7 @@ namespace Walkabout.StockQuotes
                     else
                     {
                         Debug.WriteLine($"{this.FriendlyName} fetching {history.Symbol} from {range.Start} to {range.End}");
-                        var quotes = await this.DownloadTimeSeriesAsync(history.Symbol, stockQuoteUri, range);
+                        var quotes = await this.DownloadTimeSeriesAsync(new string[] { history.Symbol }, stockQuoteUri, range);
                         if (quotes != null)
                         {
                             history.UpdateHistory(quotes, range);
@@ -156,7 +155,7 @@ namespace Walkabout.StockQuotes
             return true;
         }
 
-        private async Task<List<StockQuote>> DownloadTimeSeriesAsync(string symbol, string apiEndpoint, DateRange range)
+        private async Task<List<StockQuote>> DownloadTimeSeriesAsync(IEnumerable<string> symbols, string apiEndpoint, DateRange range)
         {
             // Use https://api.marketstack.com/v2/eod with date_from and date_to in format yyyy-mm-dd
             // with limit=1000 and sort=ASC and symbols=symbol and page through as many pages needed to get
@@ -174,8 +173,9 @@ namespace Walkabout.StockQuotes
             List<StockQuote> quotes = new List<StockQuote>();
             while (hasMore)
             {
-                var uri = (range != null) ? string.Format(apiEndpoint, this.Settings.ApiKey, symbol, range.Start.ToString("yyyy-MM-dd"), range.End.ToString("yyyy-MM-dd"), MaxPageLimit, offset)
-                    : string.Format(stockQuoteLatestUri, this.Settings.ApiKey, symbol); // intra-day request has fewer parameters.
+                var batch = string.Join(",", symbols);
+                var uri = (range != null) ? string.Format(apiEndpoint, this.Settings.ApiKey, batch, range.Start.ToString("yyyy-MM-dd"), range.End.ToString("yyyy-MM-dd"), MaxPageLimit, offset)
+                    : string.Format(stockQuoteLatestUri, this.Settings.ApiKey, batch); // intra-day request has fewer parameters.
 
                 try
                 {
@@ -190,12 +190,8 @@ namespace Walkabout.StockQuotes
                         if (msg.StatusCode == System.Net.HttpStatusCode.TooManyRequests)
                         {
                             // ensure it sleeps again.
-                            Debug.WriteLine($"{this.FriendlyName} http error {msg.StatusCode} : {msg.ReasonPhrase}");
+                            Debug.WriteLine($"{this.FriendlyName} http error {msg.StatusCode} TooManyRequests : {msg.ReasonPhrase}");
                             this.TooManyRequests();
-                        }
-                        else if (msg.StatusCode == System.Net.HttpStatusCode.UnprocessableContent)
-                        {
-                            throw new StockSymbolNotFoundException(symbol, msg.StatusCode.ToString());
                         }
                         else
                         {
@@ -205,7 +201,7 @@ namespace Walkabout.StockQuotes
                                 this.stockQuotesForbidden = true;
                             }
                             // hmmm, service is down right now?
-                            throw new Exception($"{this.FriendlyName} http error {msg.StatusCode} : {msg.ReasonPhrase}");
+                            throw new Exception($"{this.FriendlyName} http error {msg.StatusCode} Forbidden : {msg.ReasonPhrase}");
                         }
                     }
                     else
@@ -224,22 +220,22 @@ namespace Walkabout.StockQuotes
                                 catch (Exception ex)
                                 {
                                     // hmmm, probably needs debugging.
-                                    Debug.WriteLine($"Error deserializing data for {symbol}: {ex.Message}");
+                                    Debug.WriteLine($"Error deserializing data for {batch}: {ex.Message}");
                                 }
+
+                                // Note: quotes that have no data will be simply missing from this list.
                                 if (data != null && data.Data != null)
                                 {
-                                    if (data.Data.Count == 0)
-                                    {
-                                        // no data?  Need to remember this so we don't keep asking!
-                                        throw new StockQuoteNoDataException(symbol);
-                                    }
                                     foreach (var quote in data.Data)
                                     {
+                                        // serialization mistakenly thinks date is UTC when it is not, it is the local market date with no timezone data.
+                                        var utc = quote.Date.ToUniversalTime();
+                                        var date = new DateTime(utc.Year, utc.Month, utc.Day);
                                         var sq = new StockQuote()
                                         {
                                             Name = quote.Name,
                                             Symbol = quote.Symbol,
-                                            Date = quote.Date,
+                                            Date = date,
                                             Open = quote.Open.HasValue ? quote.Open.Value : 0,
                                             Close = quote.Close.HasValue ? quote.Close.Value : 0,
                                             High = quote.High.HasValue ? quote.High.Value : 0,
@@ -274,7 +270,7 @@ namespace Walkabout.StockQuotes
                 }
                 catch (Exception ex)
                 {
-                    Debug.WriteLine($"Error downloading market data for symbol {symbol}: {ex.Message}");
+                    Debug.WriteLine($"Error downloading market data for symbol {batch}: {ex.Message}");
                     throw;
                 }
             }

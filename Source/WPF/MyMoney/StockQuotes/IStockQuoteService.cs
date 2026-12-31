@@ -134,6 +134,11 @@ namespace Walkabout.StockQuotes
         event EventHandler<bool> Suspended;
 
         /// <summary>
+        /// Each downloaded quote is raised as an event on this interface.  Could be from any thread.
+        /// </summary>
+        event EventHandler<StockQuoteHistory> HistoryAvailable;
+
+        /// <summary>
         /// Returns true if the service is currently suspended (sleeping)
         /// </summary>
         bool IsSuspended { get; }
@@ -201,6 +206,8 @@ namespace Walkabout.StockQuotes
         public bool NotFound { get; set; }
         public DateTime LastUpdate { get; set; }
         public DateTime LastStockSplitUpdate { get; set; }
+        [XmlIgnore]
+        public DateRange LastRangeFetched { get; set; }
 
         private DateTime? _earliestTime;
         public DateTime? EarliestTime
@@ -276,7 +283,7 @@ namespace Walkabout.StockQuotes
         {
             get
             {
-                if (this.LastUpdate == DateTime.MinValue)
+                if (this.LastUpdate == DateTime.MinValue || this.History.Count == 0)
                 {
                     return true;
                 }
@@ -326,16 +333,6 @@ namespace Walkabout.StockQuotes
             foreach (var quote in quotes)
             {
                 var date = quote.Date;
-                //while (start < date)
-                //{
-                    //if (this.IsMarketOpen(start))
-                    //{
-                    //    // oh, then our stock quote service has missing data, so we need to record this so we
-                    //    // don't keep asking for it over and over.
-                    //    Debug.WriteLine($"Quote for {quote.Symbol} on {start.ToShortDateString()} is missing");                        
-                    //}
-                    // start = this.GetNextMarketOpenDate(start);
-                //}
                 this.MergeQuote(quote, ref pos);
                 start = this.GetNextMarketOpenDate(date);
             }
@@ -501,7 +498,7 @@ namespace Walkabout.StockQuotes
         /// <param name="yearsToCheck">How far to go back in time to find missing data.</param>
         /// <returns></returns>
         internal IEnumerable<DateRange> GetMissingDataRanges(int yearsToCheck)
-        {           
+        {
             var workDay = this.GetPreviousMarketOpenDate(this.holidays.MostRecentWorkDay);
             DateTime stopDate = workDay.AddYears(-yearsToCheck);
             while (!this.IsMarketOpen(stopDate))
@@ -515,6 +512,7 @@ namespace Walkabout.StockQuotes
             }
             else
             {
+                const int MAX_SEPARATE_RANGES = 5;
                 List<DateRange> ranges = new List<DateRange>();
 
                 // search from current backwards in time so we get the most relevant quotes first.
@@ -531,13 +529,13 @@ namespace Walkabout.StockQuotes
                         break;
                     }
                     if (date < workDay)
-                    {                        
+                    {
                         var missing = new DateRange(date, workDay);
-                        ranges.Add(missing);
-                        workDay = date;
+                        this.AddOrConsolidate(missing, ranges);
+                        workDay = date; // we are working backwards so skip the range to the start date.
                     }
                     workDay = this.GetPreviousMarketOpenDate(workDay);
-                    if (ranges.Count > 10)
+                    if (ranges.Count > MAX_SEPARATE_RANGES)
                     {
                         break;
                     }
@@ -548,34 +546,10 @@ namespace Walkabout.StockQuotes
                 {
                     // then our data doesn't go back far enough!
                     var missing = new DateRange(stopDate, workDay);
-                    ranges.Add(missing);
+                    this.AddOrConsolidate(missing, ranges);
                 }
 
-                // consolidate ranges that are close together, remembering they 
-                // are in reverse order date wise.
-                for (int i = 1; i < ranges.Count; )
-                {
-                    var next = ranges[i - 1];
-                    var current = ranges[i];
-
-                    if (current.Start.Year == 2025 && current.Start.Month == 1 && current.Start.Day == 8 && this.Symbol == "MSFT")
-                    {
-                        Debug.WriteLine("???");
-                    }
-                    var span = next.End - current.Start;
-                    if (span.TotalDays < 7)
-                    {
-                        // consolidate!
-                        next.Start = current.Start;
-                        ranges.RemoveAt(i);
-                    }
-                    else
-                    {
-                        i++;
-                    }
-                }
-
-                if (ranges.Count > 5)
+                if (ranges.Count > MAX_SEPARATE_RANGES)
                 {
                     // then it's probably more efficient to just do one big call for the whole history.
                     workDay = ranges[0].End;
@@ -588,6 +562,43 @@ namespace Walkabout.StockQuotes
                         yield return result;
                     }
                 }
+            }
+        }
+
+        private void AddOrConsolidate(DateRange newRange, List<DateRange> ranges)
+        {
+            var earliest = this.EarliestTime != null ? this.EarliestTime.Value : DateTime.Today.AddYears(-30);
+
+            // Pin to known earliest data
+            if (newRange.Start < earliest)
+            {
+                newRange.Start = earliest;
+            }
+            if (newRange.End < earliest)
+            {
+                newRange.End = earliest;
+            }
+            if (newRange.End.Date == newRange.Start.Date)
+            {
+                // empty
+                return;
+            }
+
+            bool consolidated = false;
+            if (ranges.Count > 0)
+            {
+                var latest = ranges[ranges.Count - 1];
+                var gap = latest.Start - newRange.End;
+                if (gap.TotalDays < 30)
+                {
+                    // consolidate
+                    latest.Start = newRange.Start;
+                    consolidated = true;
+                }
+            }
+            if (!consolidated)
+            {
+                ranges.Add(newRange);
             }
         }
 

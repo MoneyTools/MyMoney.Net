@@ -141,6 +141,7 @@ namespace Walkabout.StockQuotes
             {
                 item.DownloadError -= this.OnServiceDownloadError;
                 item.QuoteAvailable -= this.OnServiceQuoteAvailable;
+                item.HistoryAvailable -= this.OnServiceHistoryAvailable;
                 item.Complete -= this.OnServiceQuotesComplete;
                 item.Suspended -= this.OnServiceSuspended;
                 item.SymbolNotFound -= this.OnSymbolNotFound;
@@ -188,6 +189,8 @@ namespace Walkabout.StockQuotes
                     service.DownloadError += this.OnServiceDownloadError;
                     service.QuoteAvailable -= this.OnServiceQuoteAvailable;
                     service.QuoteAvailable += this.OnServiceQuoteAvailable;
+                    service.HistoryAvailable -= this.OnServiceHistoryAvailable;
+                    service.HistoryAvailable += this.OnServiceHistoryAvailable;
                     service.Complete -= this.OnServiceQuotesComplete;
                     service.Complete += this.OnServiceQuotesComplete;
                     service.Suspended -= this.OnServiceSuspended;
@@ -198,6 +201,13 @@ namespace Walkabout.StockQuotes
                 }
             }
 
+        }
+
+        private void OnServiceHistoryAvailable(object sender, StockQuoteHistory e)
+        {
+            var service = (IStockQuoteService)sender;
+            var range = e.LastRangeFetched;
+            this.status.ShowOutput($"{service.FriendlyName} fetching {e.Symbol} from {range.Start} to {range.End}");
         }
 
         private void OnSymbolNotFound(object sender, StockSymbolNotFoundException ex)
@@ -353,7 +363,7 @@ namespace Walkabout.StockQuotes
 
             bool foundService = false;
             IStockQuoteService service = this.GetQuoteService();
-            if (service != null)
+            if (service != null && batch.Count > 0)
             {
                 HistoryDownloader downloader = this.GetDownloader(service);
                 // update the latest prices.
@@ -477,7 +487,7 @@ namespace Walkabout.StockQuotes
             if (args.Complete)
             {
                 Tuple<int, int> progress = this.GetProgress();
-                this.status.ShowProgress("", 0, progress.Item1, progress.Item2);
+                this.status.ShowProgress("", 0, 0, 0);
 
                 if (!this.disposed)
                 {

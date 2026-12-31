@@ -107,7 +107,7 @@ namespace Walkabout.StockQuotes
             return null;
         }
 
-        protected override async Task<StockQuote> DownloadThrottledQuoteAsync(IEnumerable<string> symbol)
+        protected override async Task<StockQuote[]> DownloadThrottledQuoteAsync(IEnumerable<string> symbol)
         {
             // Do nothing, it is more efficient to wait for the history download since our history
             // download can do mimimal work to "fill holes" in the history including getting most
@@ -118,6 +118,10 @@ namespace Walkabout.StockQuotes
 
         private async Task<List<StockQuote>> DownloadTimeSeriesAsync(string symbol, DateRange range)
         {
+            if (string.IsNullOrEmpty(this.Settings.ApiKey))
+            {
+                throw new Exception("API Key for TwelveData is missing");
+            }
             // Fetch at most MaxHistory items to avoid exception.  We don't fetch it all here because
             // that can be a huge amount of ancient history we don't care about.  We want to get the 
             // most up to date history for everything first.  The next time the user views this stock
@@ -317,7 +321,7 @@ namespace Walkabout.StockQuotes
             {
                 history.EarliestTime = await this.GetEarliestTime(history.Symbol);
             }
-            var earliest = history.EarliestTime != null ? history.EarliestTime.Value : DateTime.Today.AddYears(-10);
+            var earliest = history.EarliestTime != null ? history.EarliestTime.Value : DateTime.Today.AddYears(-30);
             int years = (DateTime.Today.Year - earliest.Year) + 1;
 
             var entry = history.History.LastOrDefault();
@@ -327,18 +331,12 @@ namespace Walkabout.StockQuotes
                 {
                     try
                     {
-                        if (range.Start < earliest)
-                        {
-                            range.Start = earliest;
-                        }
-                        if (range.End < earliest)
-                        {
-                            range.End = earliest;
-                        }
                         if (range.Start < range.End)
                         {
                             var quotes = await this.DownloadTimeSeriesAsync(history.Symbol, range);
                             history.UpdateHistory(quotes, range);
+                            history.LastRangeFetched = range;
+                            this.OnHistoryAvailable(history);
                         }
                     }
                     catch (StockSymbolNotFoundException)

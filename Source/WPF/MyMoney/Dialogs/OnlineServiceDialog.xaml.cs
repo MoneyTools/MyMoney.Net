@@ -84,8 +84,7 @@ namespace Walkabout.Dialogs
                 {
                     if (c.Name == item.Name || c.OldName == item.Name || c.Name == item.OldName)
                     {
-                        c.Name = item.Name; // in case it was renamed.
-                        c.Address = item.Address;
+                        c.UpdateDefaults(item);
                         current.Add(c);
                         found = true;
                         break;
@@ -98,14 +97,19 @@ namespace Walkabout.Dialogs
 
             }
 
+            int selected = 0;
             foreach (var item in current)
             {
+                if (!string.IsNullOrEmpty(item.ApiKey))
+                {
+                    selected = current.IndexOf(item);
+                }
                 this.ComboServiceName.Items.Add(item.Name);
                 item.PropertyChanged += this.OnSettingsChanged;
             }
 
             this._list = current;
-            this.ComboServiceName.SelectedIndex = 0;
+            this.ComboServiceName.SelectedIndex = selected;
             this.CheckMultiple();
         }
 
