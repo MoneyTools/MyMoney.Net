@@ -51,6 +51,8 @@ namespace Walkabout.StockQuotes
         private bool _firstError = true;
         private UsHolidays holidays = new UsHolidays();
         private bool _activeStockServiceChanged = false;
+        private DateTime _mostRecentFetch;
+        private string _mostRecentStock = "MSFT"; // a default stock ticker to use in TestApiKey
 
         public StockQuoteManager(IServiceProvider provider, List<OnlineServiceSettings> serviceSettings, string logPath)
         {
@@ -62,6 +64,7 @@ namespace Walkabout.StockQuotes
             this.status = (IStatusService)provider.GetService(typeof(IStatusService));
             this.myMoney.Changed += new EventHandler<ChangeEventArgs>(this.OnMoneyChanged);
 
+            DateTime noDateTime = new DateTime();
             // assume we have fetched all securities.
             // call UpdateQuotes to refetch them all again, otherwise this
             // class will track changes and automatically fetch any new securities that it finds.
@@ -69,9 +72,23 @@ namespace Walkabout.StockQuotes
             {
                 if (!string.IsNullOrEmpty(s.Symbol))
                 {
-                    lock (this.fetched)
+                    var updated = s.PriceDate;
+                    if (updated == noDateTime)
                     {
-                        this.fetched.Add(s.Symbol);
+                        // we have never fetched this one.
+                    }
+                    else 
+                    {
+                        if (updated > _mostRecentFetch || _mostRecentFetch == noDateTime)
+                        {
+                            _mostRecentFetch = updated;
+                            _mostRecentStock = s.Symbol; // a better stock to use in TestApiKey
+                            Debug.WriteLine($"Fetched most recently stock {_mostRecentStock} on {updated}");
+                        }
+                        lock (this.fetched)
+                        {
+                            this.fetched.Add(s.Symbol);
+                        }
                     }
                 }
             }
@@ -782,7 +799,7 @@ namespace Walkabout.StockQuotes
             var service = this.GetServiceForSettings(settings);
             if (service != null)
             {
-                return await service.TestApiKeyAsync(settings.ApiKey);
+                return await service.TestApiKeyAsync(settings.ApiKey, this._mostRecentStock);
             }
             return string.Empty;
         }

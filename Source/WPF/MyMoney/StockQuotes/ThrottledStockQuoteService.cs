@@ -303,12 +303,13 @@ namespace Walkabout.StockQuotes
             }
         }
 
-        public async Task<string> TestApiKeyAsync(string apiKey)
+        public async Task<string> TestApiKeyAsync(string apiKey, string ticker)
         {
             try
             {
                 this._source = new CancellationTokenSource();
-                var quotes = await this.DownloadThrottledQuoteAsync(new string[] { "MSFT" });
+                this._throttle.AllowOne();
+                var quotes = await this.DownloadThrottledQuoteAsync(new string[] { ticker });
                 return string.Empty;
             }
             catch (Exception ex)

@@ -13,6 +13,7 @@ namespace Walkabout.StockQuotes
         private int _callsToday;
         private int _callsThisMonth;
         private string _filename;
+        private bool _allowOne;
         private readonly object _sync = new object();
         private readonly object _saveLock = new object();
         private readonly DelayedActions saveActions = new DelayedActions();
@@ -59,13 +60,22 @@ namespace Walkabout.StockQuotes
             lock (this._sync)
             {
                 var now = DateTime.Now;
-                if (now.Year > this._lastCall.Year || now.Month > this._lastCall.Month)
+                int billingDay = Math.Max(1, this.Settings.BillingDayOfMonth);
+                int dayInCurrentMonth = Math.Min(billingDay, DateTime.DaysInMonth(now.Year, now.Month));
+                var monthlyResetDate = new DateTime(now.Year, now.Month, dayInCurrentMonth);
+                if (now.Date < monthlyResetDate)
+                {
+                    var previousMonth = now.AddMonths(-1);
+                    int dayInPreviousMonth = Math.Min(billingDay, DateTime.DaysInMonth(previousMonth.Year, previousMonth.Month));
+                    monthlyResetDate = new DateTime(previousMonth.Year, previousMonth.Month, dayInPreviousMonth);
+                }
+
+                if (this._lastCall < monthlyResetDate)
                 {
                     this._callsThisMonth = 0;
-                    this._callsToday = 0;
-                    this._callsThisMinute = 0;
                 }
-                else if (now.Date != this._lastCall.Date)
+
+                if (now.Date != this._lastCall.Date)
                 {
                     this._callsToday = 0;
                     this._callsThisMinute = 0;
@@ -96,6 +106,11 @@ namespace Walkabout.StockQuotes
         /// <returns></returns>
         public int GetSleep()
         {
+            if (this._allowOne)
+            {
+                this._allowOne = false;
+                return 0;
+            }
             this.CheckResetCounters();
             int result = 0;
             if (this.Settings.ApiRequestsPerMonthLimit != 0 && this._callsThisMonth >= this.Settings.ApiRequestsPerMonthLimit)
@@ -159,6 +174,7 @@ namespace Walkabout.StockQuotes
 
         internal void TooManyRequests()
         {
+            this._lastCall = DateTime.Now;
             if (this.Settings.ApiRequestsPerMinuteLimit != 0)
             {
                 this._callsThisMinute = this.Settings.ApiRequestsPerMinuteLimit;
@@ -171,6 +187,12 @@ namespace Walkabout.StockQuotes
             {
                 this._callsThisMonth = this.Settings.ApiRequestsPerMonthLimit;
             }
+        }
+
+        internal void AllowOne()
+        {
+            // for TestApiKey we want to allow one call through regardless of throttle state.
+            this._allowOne = true;
         }
     }
 

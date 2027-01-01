@@ -65,8 +65,9 @@ namespace Walkabout.StockQuotes
         /// Test that the given api key works.
         /// </summary>
         /// <param name="apiKey"></param>
+        /// <param name="ticker">A ticker symbol to test with</param>
         /// <returns>Error if something goes wrong, or empty string</returns>
-        Task<string> TestApiKeyAsync(string apiKey);
+        Task<string> TestApiKeyAsync(string apiKey, string ticker);
 
         /// <summary>
         /// Updates the given StockQuoteHistory with daily quotes back as far as the service provides

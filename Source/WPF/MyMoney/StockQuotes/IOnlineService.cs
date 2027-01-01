@@ -34,6 +34,7 @@ namespace Walkabout.StockQuotes
         private int _requestsPerMinute;
         private int _requestsPerDay;
         private int _requestsPerMonth;
+        private int _billingDayOfMonth = 1;
         private bool _historyEnabled;
         private bool _splitHistoryEnabled;
         private bool _intraDayEnabled;
@@ -130,6 +131,19 @@ namespace Walkabout.StockQuotes
             }
         }
 
+        public int BillingDayOfMonth
+        {
+            get { return this._billingDayOfMonth; }
+            set
+            {
+                if (this._billingDayOfMonth != value)
+                {
+                    this._billingDayOfMonth = value;
+                    this.OnPropertyChanged("BillingDayOfMonth");
+                }
+            }
+        }
+
         public bool HistoryEnabled
         {
             get { return this._historyEnabled; }
@@ -204,6 +218,7 @@ namespace Walkabout.StockQuotes
             w.WriteElementString("ApiRequestsPerMinuteLimit", this.ApiRequestsPerMinuteLimit.ToString());
             w.WriteElementString("ApiRequestsPerDayLimit", this.ApiRequestsPerDayLimit.ToString());
             w.WriteElementString("ApiRequestsPerMonthLimit", this.ApiRequestsPerMonthLimit.ToString());
+            w.WriteElementString("BillingDayOfMonth", XmlConvert.ToString(this.BillingDayOfMonth));
             w.WriteElementString("HistoryEnabled", XmlConvert.ToString(this.HistoryEnabled));
             w.WriteElementString("SplitHistoryEnabled", XmlConvert.ToString(this.SplitHistoryEnabled));
             w.WriteElementString("IntraDayEnabled", XmlConvert.ToString(this.IntraDayEnabled));
@@ -241,6 +256,10 @@ namespace Walkabout.StockQuotes
                     {
                         this.ApiRequestsPerMonthLimit = r.ReadElementContentAsInt();
                     }
+                    else if (r.Name == "BillingDayOfMonth")
+                    {
+                        this.BillingDayOfMonth = r.ReadElementContentAsInt();
+                    }
                     else if (r.Name == "HistoryEnabled")
                     {
                         this.HistoryEnabled = r.ReadElementContentAsBoolean();
@@ -258,24 +277,6 @@ namespace Walkabout.StockQuotes
                         this.QuoteBatchSize = r.ReadElementContentAsInt();
                     }
                 }
-            }
-        }
-
-        internal void UpdateDefaults(OnlineServiceSettings item)
-        {
-            this.Name = item.Name; // in case it was renamed.
-            this.Address = item.Address;
-            if (item.QuoteBatchSize != 0 && this.QuoteBatchSize == 0)
-            {
-                this.QuoteBatchSize = item.QuoteBatchSize;
-            }
-            if (item.IntraDayEnabled && !this.IntraDayEnabled)
-            {
-                this.IntraDayEnabled = item.IntraDayEnabled;
-            }
-            if (string.IsNullOrEmpty(this.ServiceType) && !string.IsNullOrEmpty(item.ServiceType))
-            {
-                this.ServiceType = item.ServiceType;
             }
         }
     }

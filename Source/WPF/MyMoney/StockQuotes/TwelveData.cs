@@ -34,6 +34,7 @@ namespace Walkabout.StockQuotes
 
         public TwelveData(OnlineServiceSettings settings, string logPath) : base(settings, logPath)
         {
+            settings.HistoryEnabled = true;
             settings.SplitHistoryEnabled = true;
             settings.Name = name;
             if (string.IsNullOrEmpty(settings.ServiceType))

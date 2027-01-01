@@ -29,6 +29,8 @@ namespace Walkabout.StockQuotes
         public MarketStack(OnlineServiceSettings settings, string logPath) : base(settings, logPath)
         {
             settings.SplitHistoryEnabled = true;
+            settings.QuoteBatchSize = 100;
+            settings.HistoryEnabled = true;
             settings.Name = name;
             if (string.IsNullOrEmpty(settings.ServiceType))
             {
