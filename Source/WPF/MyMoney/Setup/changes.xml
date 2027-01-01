@@ -1,5 +1,24 @@
 ﻿<?xml version="1.0" encoding="utf-8" ?>
 <changes>
+	<change version="2.1.0.78" date="1/1/2027">
+    - Feature: Add BillingDayOfMonth to OnlineServiceSettings
+    - Feature: Add logging of HistoryAvailable showing date range fetched.
+    - Feature: Enable batching of DownloadThrottledQuoteAsync in MarketStack for super quick latest stock updates.
+    - Feature: Add support for fetching IntraDay stock quotes from MarketStack, and add an IntraDay checkbox to the online services dialog to enable this new feature.
+    - Bug: Fix TestApiKeyAsync so it skips throttle checks.
+    - Bug: Fix TestApiKeyAsync so it uses a known good stock ticker symbol for the test.
+    - Bug: Fix some string localization.
+    - Bug: Fix date problem in MarketStack downloads.
+    - Bug: Fix handling of default values in OnlineServiceSettings
+    - Bug: Fix Polygon.io stock quote service which has been renamed "Massive.com".
+    - Bug: Fix performance blocks.
+    - Bug: Fix regression in constructor on PortfolioReport so back/forwards history works again.
+    - Bug: Show the right tabs on HSA and Education funds
+    - Bug: Make sure imported investment csv units is greater than 0
+    - Bug: Report errors in the "units" for any investment transactions that mistakenly entered a negative number in that column.
+    - Bug: Minor tweak to Fidelity CSV import to properly handle share transfers in and out.
+    - Publish new version 2.1.0.78.
+	</change>
 	<change version="2.1.0.76" date="11/24/2026">
 		- Bug: Some reports were clipped at the end by the scroll viewer, added more padding.
 		- Bug: Fix drag/drop of an entire category hierarchy so all subcategories are moved correctly.
@@ -31,12 +50,12 @@
 		- Feature: Add bar chart stacking feature for the charts in the retirement plan report.
 	</change>
 	<change version="2.1.0.70" date="7/28/2026">
-		- Feature: Add support for marketstack stock split service to automatically import stock split info.
+		- Feature: Add support for MarketStack stock split service to automatically import stock split info.
 		- Feature: Add new REPORTS panel on the left and move report configuration to this new panel.
 		- Feature: Add new Retirement Plan report.
 	</change>
 	<change version="2.1.0.69" date="7/13/2026">
-		- Feature: Add support for marketstack stock quote service.
+		- Feature: Add support for MarketStack stock quote service.
 		- Move from Microsoft.VisualStudio.Diagnostics.PerformanceProvider to Walkabout.PerformanceProvider which uses GRPC to communicate with new PerformanceViewer.
 		- Optimize balance account to avoid slow transaction view refreshes.
 		- Simplify #if PerformanceBlocks
@@ -142,11 +161,11 @@
   <change version="2.1.0.37" date="12/30/2024">
     - Fix tooltips in historical networth bar chart.
     - Fix issue #134: unhandled exception in the networth report.
-  </change>  
+  </change>
   <change version="2.1.0.36" date="12/29/2024">
     - Support Query Form matching on categories, payees and memo text in Splits.
     - Add historical networth chart to NetworthReport.
-  </change>  
+  </change>
   <change version="2.1.0.33" date="12/28/2024">
    - Fix portfolio report so that it takes into account the fact that the stock quote history is now split adjusted.
    - Fix portfolio report on accounts so that it updates properly.
@@ -300,7 +319,7 @@
     - Add escape key shortcut to close attachment dialog.
     - Change "Set Tax Year" to "Set Tax Date".
     - Fix start balance reporting, bug #68
-    - Fix stock split handling in historical net worth, bug #67    
+    - Fix stock split handling in historical net worth, bug #67
     - Fix cash flow report to use transaction TaxDate.
     - Fix statement index file access bug, #70
   </change>
@@ -354,7 +373,7 @@
   </change>
   <change version="2.0.0.4" date="3/23/2022">
     - Add a way to link downloaded .pdf bank statements with your reconciled accounts during balancing
-    - Add "Goto Statement" on transactions that automatically find and open any linked .pdf statement.    
+    - Add "Goto Statement" on transactions that automatically find and open any linked .pdf statement.
     - Fix bugs in finding potential duplicate transactions to merge.
     - Fix bug in keeping correct selection after merging duplicates.
   </change>
@@ -391,9 +410,9 @@
   </change>
   <change version="1.1.0.88" date="2/18/2022">
     - Fix cash flow report so it shows uncategorized transactions unassigned amounts.
-    - Fix some issues with pie charts not showing a breakdown when viewing transactions from a cash flow report.  
+    - Fix some issues with pie charts not showing a breakdown when viewing transactions from a cash flow report.
     - Fix ACCOUNTS tab so if you left click an account that is showing a "custom" view it goes back to "All" view for that account.
-    - Fix a bug where if you add a transaction and you have no accounts yet, it prompts to create an account.    
+    - Fix a bug where if you add a transaction and you have no accounts yet, it prompts to create an account.
   </change>
   <change version="1.1.0.88" date="2/18/2022">
     - Move to Modern WPF Light/Dark themes.
@@ -427,7 +446,7 @@
     currently used in the History Chart yearly column tabulation.  For example,
     if the start month is July then the FY2021 year column will include transactions
     from 7/1/2020 to 6/30/2021.
-    Also added Export and an interactive Legend to the Pie Charts where you can click 
+    Also added Export and an interactive Legend to the Pie Charts where you can click
     the color swatch to temporarily hide/show that category in the chart.
     Add Export command to Trend graph
   </change>
@@ -435,7 +454,7 @@
     Move to .NET Framework 4.8, which seems to be a bit snappier.
     Add Animating Pie Chart and remove dependency on WpfToolkit DataVisualization library.
     Add drill down to portfolio and network reports pie charts.
-    Fix bugs in LoanChart.    
+    Fix bugs in LoanChart.
     Remove dead code.
   </change>
   <change version="1.1.0.80" date="12/29/2021">
