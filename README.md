@@ -21,19 +21,19 @@ Learn  how to use the app by reading the [MyMoney.Net Documentation](https://mon
 
 ## Licenses
 
-This program is provided with [MIT license](https://opensource.org/licenses/MIT). 
+This program is provided with [MIT license](https://opensource.org/licenses/MIT).
 This program optionally uses Stock Quote
-Services from [Marksetstack](https://marketstack.com) and 
-[TwelveData](https://api.twelvedata.com) and [Polygon.io](https://polygon.io/) which are 
+Services from [Marksetstack](https://marketstack.com) and
+[TwelveData](https://api.twelvedata.com) and [Massive](https://massive.com/) which are
 subject to their respective licenses. It also uses Currency Rates from
 [fastforex.io](https://fastforex.io/).
-It uses online Banking information (OFX) using the [OFX 1.0 and 2.0 specifications](http://www.ofx.net/). 
+It uses online Banking information (OFX) using the [OFX 1.0 and 2.0 specifications](http://www.ofx.net/).
 It uses [SQLite](http://sqlite.org/copyright.html) to store your financial transactions in a local file on
 your computer. It also has an implementation of the [Canny edge
 detection](https://en.wikipedia.org/wiki/Canny_edge_detector) algorithm used in getting quick image
-boundaries from your scanner, especially useful for receipts. 
+boundaries from your scanner, especially useful for receipts.
 
-Lastly the app is built entirely in C#, using .NET 10.0 and Visual Studio, and WPF. UnitTests are written 
+Lastly the app is built entirely in C#, using .NET 10.0 and Visual Studio, and WPF. UnitTests are written
 and executed from a DGML test Model using
 [DgmlTestModeling](http://www.lovettsoftware.com/Downloads/DgmlTestModel/Readme.htm).
 

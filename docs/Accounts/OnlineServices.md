@@ -27,6 +27,11 @@ account to test it out.  You can also pay a modest monthly fee for 10,000 reques
 intraday data and quotes for bonds and ETF holdings.  If you pay for this service, be sure to enable "IntraDay" on the
 MyMoney Online Services Dialog.
 
+[https://massive.com//](https://massive.com//) Massive provides stocks, indices, currencies, with up
+to 20 years of historical data.  The free account can do 5 requests/minute with 2 years of history.
+To setup a free account on their website, click pricing and Sign up for free account, then copy the "api key"
+to the API Key field in the MyMoney Online Services Dialog.
+
 [https://twelvedata.com/](https://twelvedata.com/) TwelveData provides stocks, forex, cryptocurrency, ETF info with up
 to 20 years of historical data.  The free account can do 8 requests/minute, and 800 per day. To setup a free account on
 their website, click their Get Started button, create a new account and copy the "api key" to the API Key field in the
